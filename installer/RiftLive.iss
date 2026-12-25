@@ -3,7 +3,7 @@
 ; Test build without UAC:  ISCC.exe /DPriv=lowest /DNoFirewall installer\RiftLive.iss
 
 #define AppName "Rift Live"
-#define AppVersion "0.8"
+#define AppVersion "0.8.1"
 #define AppExe "RiftLive.exe"
 
 #ifndef Priv
@@ -16,7 +16,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Adham
 AppComments=League of Legends companion: live stats, timers and minimap on your phone and TV.
-VersionInfoVersion=0.8.0.0
+VersionInfoVersion=0.8.1.0
 VersionInfoProductName={#AppName}
 VersionInfoCompany=Adham
 VersionInfoDescription=Rift Live Setup

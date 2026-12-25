@@ -1011,6 +1011,7 @@
   .statsTitle{font-size:calc(13px*var(--tf));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
   .statsTop .sheetX{margin-inline-start:auto}
   .statsBody{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:8px;padding-inline-end:2px;-webkit-overflow-scrolling:touch}
+  .statsBody:focus{outline:none}
   .stTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .stTile{background:var(--card2);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
   .stTile b{display:block;font-size:calc(clamp(15px,4.6vw,21px)*var(--tf));font-variant-numeric:tabular-nums;line-height:1.15}
@@ -1405,7 +1406,7 @@
       <div class="statsTitle" data-t="Stats &amp; history">Stats &amp; history</div>
       <button class="sheetX" id="statsClose" type="button" aria-label="close">✕</button>
     </div>
-    <div class="statsBody" id="statsBody"></div>
+    <div class="statsBody" id="statsBody" tabindex="-1"></div>
   </div>
 </div>
 
@@ -2859,8 +2860,23 @@ function stopFinishFx(){
 function hideFinish(){
   if (finish.classList.contains('hide')) return;
   stopFinishFx();
+  if (finish.contains(document.activeElement)) document.activeElement.blur();
   finish.className = 'finish hide';
 }
+
+/* While an overlay is up, everything behind it must be unreachable by remote / keyboard. */
+function syncInert(){
+  const open = !finish.classList.contains('hide') ? finish
+    : [...document.body.children].find(el => el.classList.contains('sheet') && !el.classList.contains('hide')) || null;
+  for (const el of document.body.children){
+    if (el.id === 'fsExit') continue;
+    el.inert = !!open && el !== open;
+  }
+}
+new MutationObserver(syncInert).observe(finish, {attributes: true, attributeFilter: ['class']});
+[...document.body.children].filter(el => el.classList.contains('sheet'))
+  .forEach(el => new MutationObserver(syncInert).observe(el, {attributes: true, attributeFilter: ['class']}));
+syncInert();
 
 function fireworks(cv){
   const ctx = cv.getContext('2d');
@@ -2956,6 +2972,7 @@ function showFinish(s){
   const key = (s.ended_at ? 'e' + Math.round(s.ended_at) : 't' + Math.round((s.game && s.game.time) || 0)) +
     ':' + (s.result_id != null ? s.result_id : '') + ':' + res;
   if (finish.classList.contains('hide') && key === finClosed) return;
+  const wasHidden = finish.classList.contains('hide');
   const win = res === 'win';
   const lose = res === 'lose';
   const me = s.me || {};
@@ -2971,7 +2988,10 @@ function showFinish(s){
   const mr = s.match_rec;
   if (mr && mr.score != null) bits.push(t('Score {0}/100', mr.score));
   $('finSub').textContent = bits.join(' · ');
-  if (key === finKey) return;
+  if (key === finKey){
+    if (wasHidden) $('finStats').focus({preventScroll: true});
+    return;
+  }
   finKey = key;
   stopFinishFx();
   if (win){
@@ -2981,6 +3001,7 @@ function showFinish(s){
     finStop = sadFaces($('finFaces'));
     sfx.death();
   }
+  if (wasHidden) $('finStats').focus({preventScroll: true});
 }
 
 $('finClose').addEventListener('click', () => {
@@ -4215,10 +4236,12 @@ function openStats(){
   clearArm = 0;
   $('statsSheet').classList.remove('hide');
   sfx.click();
+  $('statsBody').focus({preventScroll: true});
   loadStats();
 }
 function closeStats(){
   statsOpen = false;
+  if ($('statsSheet').contains(document.activeElement)) document.activeElement.blur();
   $('statsSheet').classList.add('hide');
 }
 $('statsClose').addEventListener('click', () => { sfx.click(); closeStats(); });
