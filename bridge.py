@@ -48,7 +48,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
@@ -2830,7 +2830,7 @@ class Handler(BaseHTTPRequestHandler):
                 if os.path.exists(fp):
                     with open(fp, "rb") as f:
                         self._send(200, f.read(), "audio/mpeg",
-                                   cache="public, max-age=604800")
+                                   cache="no-store")
                 else:
                     self._send(404, json.dumps({"error": "no voice " + name}))
             else:
@@ -2906,7 +2906,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, json.dumps({"error": "missing " + name}))
             return
         with open(fp, "rb") as f:
-            self._send(200, f.read(), ctype)
+            body = f.read()
+        if name == "index.html":
+            body = body.replace(b"__RIFT_VER__", APP_VERSION.encode("utf-8"))
+        self._send(200, body, ctype)
 
 
 def lan_ip():

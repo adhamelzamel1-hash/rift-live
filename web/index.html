@@ -2143,25 +2143,27 @@ const SAY = {
 const sayLast = {};
 /* every line has a pre-recorded clip per language (made by tools/make_voice.py);
    lines with names or numbers are a few clips played back to back */
+const VOICE_V = '__RIFT_VER__';
 function voiceClips(pool, i, vars){
   const tmpl = SAY[pool][i][isAr() ? 1 : 0];
   const lg = isAr() ? 'ar' : 'en';
   const parts = tmpl.split(/\{[a-z]+\}/);
   const tags = tmpl.match(/\{[a-z]+\}/g) || [];
   const out = [];
+  const add = (u) => out.push(u + '?v=' + VOICE_V);
   for (let k = 0; k < parts.length; k++){
-    if (parts[k].trim()) out.push('/voice/p_' + pool.toLowerCase() + '_' + i + '_' + lg + '_' + k + '.mp3');
+    if (parts[k].trim()) add('/voice/p_' + pool.toLowerCase() + '_' + i + '_' + lg + '_' + k + '.mp3');
     const tag = tags[k];
     if (!tag) continue;
     const name = tag.slice(1, -1);
     const v = vars ? vars[name] : '';
     if (name === 'champ' && v){
       const slug = String(v).toLowerCase().replace(/[^a-z0-9]+/g, '');
-      if (slug) out.push('/voice/n_' + lg + '_' + slug + '.mp3');
+      if (slug) add('/voice/n_' + lg + '_' + slug + '.mp3');
     } else if (name === 'n' && v !== '' && v != null){
-      out.push('/voice/c_' + lg + '_' + Number(v) + '.mp3');
+      add('/voice/c_' + lg + '_' + Number(v) + '.mp3');
     } else if (name === 'item' && lg === 'en' && vars && vars.itemId != null){
-      if (/^\d+$/.test(String(vars.itemId))) out.push('/voice/i_en_' + vars.itemId + '.mp3');
+      if (/^\d+$/.test(String(vars.itemId))) add('/voice/i_en_' + vars.itemId + '.mp3');
     }
   }
   return out;

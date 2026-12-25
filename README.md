@@ -72,6 +72,11 @@ Requirements: Windows, Python 3.10+, Git Bash or any shell.
 pip install pillow pyinstaller edge-tts
 
 # 1) Re-record the voice lines (only needed after changing text in web/index.html)
+#    Local AI voice: needs a CUDA GPU (tested on RTX 3070 Ti) and downloads the free
+#    open-source VoxCPM2 model (~4.7 GB) on first run. Output goes to cache/voice_ai_out;
+#    add --publish to copy the new clips into web/voice.
+python tools/make_voice_ai.py          # --refs-only / --limit 10 / --lang en|ar / --publish
+# Older lightweight fallback voices (Microsoft Edge, CPU-only, no model download):
 python tools/make_voice.py            # add --force to regenerate every clip
 
 # 2) Build RiftLive.exe (PyInstaller one-file, web/ bundled inside)
@@ -100,7 +105,8 @@ Android app (optional, only if you change `android/`): see `android/build.sh` â€
 | `bridge.py` | The PC bridge: polls Riot's live API, tracks map warnings, serves the page on port 8080, runs the update check. |
 | `web/index.html` | The whole UI: layout, live rendering, Arabic/English text, voice playback, alerts, update icon. |
 | `web/voice/` | Pre-recorded voice clips (`en` + `ar`) used by the page. |
-| `tools/make_voice.py` | Re-records `web/voice/` from the lines in `web/index.html` using free Microsoft Edge voices (`edge-tts`). |
+| `tools/make_voice_ai.py` | Re-records `web/voice/` from the lines in `web/index.html` with the free open-source VoxCPM2 model running locally (GPU); keeps old clips as fallback for any line that fails. |
+| `tools/make_voice.py` | Older CPU-only generator using Microsoft Edge voices (`edge-tts`). |
 | `android/` | Android WebView wrapper (phone / tablet / TV) and its build script. |
 | `installer/` | Inno Setup script, wizard art, phone instructions, bundled adb. |
 | `icon/` | App icon. |
