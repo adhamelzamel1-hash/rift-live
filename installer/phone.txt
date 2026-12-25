@@ -1,0 +1,37 @@
+RIFT LIVE - YOUR PHONE
+======================
+
+1. GET THE APK ONTO YOUR PHONE
+   If the phone was plugged in over USB during Setup (with USB debugging allowed),
+   the app is already installed on it - just open "Rift Live".
+   Otherwise:
+   Send RiftLive.apk to your phone (WhatsApp/Telegram to yourself, email, or USB).
+   On this PC the file is in this folder; the Desktop shortcut "Rift Live phone app"
+   opens it selected so you can drag it into a chat or attach it to an email.
+
+2. INSTALL IT
+   Open RiftLive.apk on the phone. If Android asks, allow installing apps from
+   this source. The app is called "Rift Live".
+
+3. CONNECT
+   Start Rift Live on the PC (Desktop or Start Menu shortcut). A black window shows
+   an address like:   http://192.168.1.20:8080/
+   The phone and the PC must be on the same Wi-Fi.
+   Open the Rift Live app - it finds the PC by itself. If it asks for an address,
+   type the one shown in the PC window (with http:// and :8080).
+
+4. PLAY
+   The app shows the live dashboard while a League game is running, and works on
+   Android phones, tablets and Google TV (the TV finds the PC over Wi-Fi too).
+
+عربي
+====
+1. ابعت ملف RiftLive.apk لتليفونك (واتساب/تليجرام لنفسك، إيميل، أو USB).
+   (لو كان التليفون موصول بكابل USB وقت التثبيت وكان USB debugging مفعّل،
+   التطبيق اتركّب عليه خلاص - افتح "Rift Live" وبس.)
+2. افتح الملف على التليفون، ولو الأندرويد سأل اسمح بتثبيت التطبيقات من المصدر ده.
+3. شغّل Rift Live على الكمبيوتر. هتطلع شاشة سودة مكتوب فيها عنوان زي:
+   http://192.168.1.20:8080/
+   التليفون والكمبيوتر لازم يكونوا على نفس الواي فاي.
+4. افتح تطبيق Rift Live على التليفون - هيلاقي الكمبيوتر لوحده. لو سألك على العنوان،
+   اكتب اللي ظاهر في نافذة الكمبيوتر.

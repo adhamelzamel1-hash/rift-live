@@ -1,0 +1,3233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Rift Live</title>
+<style>
+  :root{
+    --bg:#0b0f14; --card:#141a22; --card2:#1a2230; --line:#243040;
+    --text:#e8eef7; --dim:#8b9bb0; --good:#3ddc97; --bad:#ff5d5d;
+    --warn:#ffc857; --accent:#6ea8fe; --tf:1;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
+  body{padding-bottom:env(safe-area-inset-bottom);min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column}
+  .wrap{max-width:560px;margin:0 auto;padding:0 14px 28px;width:100%;
+    flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+
+  header{position:sticky;top:0;z-index:5;background:rgba(11,15,20,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+    display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+  .dot.live{background:var(--good);box-shadow:0 0 10px var(--good)}
+  .dot.mock{background:var(--warn)}
+  .brand{font-weight:700;letter-spacing:.02em;font-size:calc(15px * var(--tf))}
+  .brand small{font-weight:500;color:var(--dim);margin-inline-start:6px;font-size:calc(11px * var(--tf))}
+  .snd{margin-left:0;background:transparent;border:1px solid var(--line);color:var(--dim);
+    border-radius:999px;padding:6px 10px;font-size:calc(10.5px * var(--tf));font-weight:800;letter-spacing:.06em;
+    min-height:32px;white-space:nowrap}
+  #langBtn{margin-inline-start:auto;font-size:calc(13px * var(--tf));letter-spacing:0;padding:6px 11px}
+  .snd.on{color:var(--good);border-color:rgba(61,220,151,.45)}
+  #updBtn{width:34px;flex:0 0 34px;padding:0;display:inline-flex;align-items:center;justify-content:center;position:relative}
+  #updBtn svg{width:15px;height:15px;display:block}
+  #updBtn .unew{display:none;position:absolute;top:-2px;inset-inline-end:-2px;width:9px;height:9px;
+    border-radius:50%;background:var(--good);box-shadow:0 0 0 2px #0b0f14;animation:updPulse 1.2s infinite}
+  #updBtn.has{color:var(--good);border-color:rgba(61,220,151,.55);background:rgba(61,220,151,.1)}
+  #updBtn.has .unew{display:block}
+  #updBtn.busy svg{animation:updSpin .9s linear infinite}
+  @keyframes updPulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes updSpin{to{transform:rotate(360deg)}}
+  .clock{margin-inline-start:10px;font-variant-numeric:tabular-nums;font-size:calc(15px * var(--tf));
+    color:var(--dim);font-weight:600}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin-top:12px;flex:1 0 auto;display:flex;flex-direction:column;
+    justify-content:center}
+  #game{flex:1 1 auto;display:flex;flex-direction:column}
+  .col-a,.col-b{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+  .foot{flex:0 0 auto}
+  .wait{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+  .label{font-size:calc(11px * var(--tf));text-transform:uppercase;letter-spacing:.09em;color:var(--dim);
+    font-weight:700}
+
+  /* lane duel */
+  .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+  .side{text-align:center}
+  .side .who{font-size:calc(15px * var(--tf));font-weight:700;margin-top:6px;line-height:1.15;
+    overflow-wrap:anywhere}
+  .side .sub{font-size:calc(11px * var(--tf));color:var(--dim);margin-top:2px}
+  .avatar{width:62px;height:62px;border-radius:50%;margin:0 auto;display:flex;
+    align-items:center;justify-content:center;font-size:calc(24px * var(--tf));font-weight:800;
+    background:var(--card2);border:2px solid var(--line);
+    position:relative;overflow:hidden}
+  .side.me .avatar{border-color:var(--accent);color:var(--accent)}
+  .side.them .avatar{border-color:var(--bad);color:var(--bad)}
+  .vs{font-size:calc(11px * var(--tf));color:var(--dim);font-weight:700;letter-spacing:.1em}
+  .dead{color:var(--bad);font-size:calc(11px * var(--tf));font-weight:700;margin-top:2px}
+  .osub2{font-size:calc(10px * var(--tf));color:var(--dim);margin-top:1px;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .statline{font-size:calc(10.5px * var(--tf));color:var(--dim);margin-top:6px;font-weight:600;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tally{font-size:calc(11px * var(--tf));color:#c9d6e6;margin-top:6px;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .tally .tico{height:calc(15px * var(--tf));width:auto;vertical-align:-3px;margin-inline-end:4px}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .tile{background:var(--card2);border-radius:12px;padding:10px 6px;text-align:center;min-width:0}
+  .tile b{display:block;font-size:calc(clamp(16px,5.2vw,21px) * var(--tf));font-variant-numeric:tabular-nums;line-height:1.2}
+  .tile span{display:block;font-size:calc(10px * var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.07em;margin-top:3px;font-weight:700}
+
+  .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+  .dcell{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:9px 4px;text-align:center;min-width:0}
+  .dcell b{display:block;font-size:calc(clamp(15px,5vw,19px) * var(--tf));font-variant-numeric:tabular-nums}
+  .dcell span{font-size:calc(10px * var(--tf));color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+  .pos{color:var(--good)} .neg{color:var(--bad)} .even{color:var(--dim)}
+
+  /* objectives */
+  .objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+  .objs.wide{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .objs.wide .obj{gap:3px;padding-inline:3px}
+  .objs.wide .obj b{font-size:calc(13px * var(--tf))}
+  .objs.wide .obj .ico{font-size:calc(12.5px * var(--tf))}
+  .obj{background:var(--card2);border-radius:10px;padding:7px 6px;
+    display:flex;align-items:center;gap:5px;min-width:0}
+  .obj .ico{font-size:calc(14px * var(--tf));flex:0 0 auto}
+  .obj b{display:block;font-size:calc(clamp(12px,3.6vw,15px) * var(--tf));font-variant-numeric:tabular-nums;
+    white-space:nowrap}
+  .obj span{display:block;font-size:calc(9.5px * var(--tf));color:var(--dim);font-weight:700;
+    text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .obj b.warn{color:var(--warn)}
+  .obj b.hot{color:#ff8a3d}
+  .obj b.crit{color:var(--bad)}
+  .obj b.urgent{animation:objPulse var(--pulse,1.2s) ease-in-out infinite}
+  .obj.done{opacity:.55}
+  .obj.done b{color:var(--dim)}
+  .obj.crit{box-shadow:inset 0 0 0 1px rgba(255,93,93,.4)}
+  @keyframes objPulse{0%,100%{opacity:1;text-shadow:0 0 0 transparent}50%{opacity:.35;text-shadow:0 0 12px currentColor}}
+  /* blue / red buff camps: Riot exposes no camp data, so a tap starts the clock */
+  .obj.buf{cursor:pointer;-webkit-user-select:none;user-select:none;
+    box-shadow:inset 0 0 0 1px rgba(110,168,254,.18)}
+  .obj.buf:active{transform:scale(.95)}
+  .obj.buf.ping{animation:bufPing .55s ease-out}
+  @keyframes bufPing{0%{box-shadow:inset 0 0 0 2px rgba(110,168,254,.85),0 0 14px rgba(110,168,254,.5)}
+    100%{box-shadow:inset 0 0 0 1px rgba(110,168,254,.18)}}
+
+  /* score line + item lines */
+  .scoreline{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+  .scoreline .label{margin-inline-end:auto}
+  .scoreline b{font-size:calc(19px * var(--tf));font-variant-numeric:tabular-nums}
+  .scoreline .dash{color:var(--dim);font-weight:700}
+  .itemrow{display:flex;gap:8px;align-items:baseline}
+  .itemrow+.itemrow{margin-top:6px}
+  .itemrow .label{flex:0 0 38px}
+  .itemline{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;font-size:calc(12px * var(--tf));color:#c9d6e6}
+  .itemline.empty{color:var(--dim)}
+
+  /* team alive/dead chips, own line under the kills row */
+  .ttag{font-size:calc(9px * var(--tf));font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--good);margin-inline-start:2px;white-space:nowrap}
+  .ttag.bad{color:var(--bad)}
+  .ttag.mut{color:var(--dim)}
+  .foeLine{margin-top:6px;margin-bottom:0}
+  .scoreline .roster{display:flex;gap:6px;margin:4px 0 0;flex:1 1 100%}
+  .mate{flex:1 1 0;min-width:0;display:flex;flex-direction:column;
+    align-items:center;gap:2px;line-height:1}
+  #roster .mate[data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #roster .mate[data-i]:active .mav{transform:scale(.9)}
+  .mav{transition:transform .12s ease-out}
+  .mname{font-size:calc(9.5px * var(--tf));font-weight:700;color:#c9d6e6;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;text-align:center}
+  .mate.me .mname{color:var(--accent)}
+  .mate.foe .mname{color:#f0c3a4}
+  .mate.out .mname{color:#8b98ab}
+  .mav{position:relative;flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;font-size:calc(10.5px * var(--tf));font-weight:900;
+    letter-spacing:-.02em;background:var(--card2);border:2px solid var(--good);
+    color:#d7e4f3;box-sizing:border-box}
+  .mate.me .mav{border-color:var(--accent);color:var(--accent)}
+  .mate.foe .mav{border-color:#ff8a3d;color:#ffd7bd;background:#231a15}
+  .mate.out .mav{border-color:#7b879a;color:#b9c7d9;background:#1c232d}
+  .mav .mcd{position:absolute;inset-inline-end:-4px;top:-4px;
+    font-style:normal;font-size:calc(8px * var(--tf));line-height:9px;font-weight:900;color:#fff;
+    background:var(--bad);border-radius:6px;padding:0 2px;min-width:11px;
+    text-align:center;font-variant-numeric:tabular-nums}
+  .avatar .ico,.mav .ico,.cav .ico{position:absolute;inset:0;width:100%;height:100%;
+    border-radius:50%;object-fit:cover;display:block}
+  .mate.out .ico{filter:grayscale(1) brightness(.6)}
+
+  /* tips */
+  .tip{display:flex;gap:9px;padding:9px 0;border-top:1px solid var(--line);
+    font-size:calc(13.5px * var(--tf));line-height:1.4}
+  .tip:first-of-type{border-top:none;padding-top:2px}
+  .tip>div:last-child{display:-webkit-box;-webkit-box-orient:vertical;
+    -webkit-line-clamp:3;overflow:hidden}
+  .barg{width:3px;border-radius:3px;flex:0 0 auto;background:var(--accent)}
+  .tip.warn .barg{background:var(--bad)}
+  .tip.good .barg{background:var(--good)}
+  .tip.info .barg{background:var(--accent)}
+
+  /* enemy spell timers */
+  .hint{float:right;text-transform:none;letter-spacing:0;font-weight:600;
+    font-size:calc(9.5px * var(--tf));color:#5d6b80}
+  .spellRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+  .spellBtn{display:flex;align-items:center;justify-content:space-between;gap:5px;
+    background:var(--card2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:4px 8px;min-height:36px;min-width:0;
+    font-family:inherit;line-height:1.15}
+  .spellBtn b{font-size:calc(10px * var(--tf));font-weight:800;letter-spacing:.05em;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spellBtn small{font-size:calc(12.5px * var(--tf));font-weight:800;font-variant-numeric:tabular-nums;
+    color:var(--good);flex:0 0 auto}
+  .spellBtn.run{background:#1e1416;border-color:rgba(255,93,93,.45)}
+  .spellBtn.run b{color:#ffd7d7}
+  .spellBtn.run small{color:var(--bad)}
+  .spellBtn.run.crit small{color:var(--warn)}
+
+  /* lane picker */
+  .vs{font-size:calc(10px * var(--tf));color:var(--dim);font-weight:800;letter-spacing:.08em;
+    background:transparent;border:1px solid var(--line);border-radius:999px;
+    padding:7px 8px;min-width:36px;min-height:34px;line-height:1;font-family:inherit}
+  .vs.pick{color:var(--accent);border-color:rgba(110,168,254,.55);
+    font-size:calc(9px * var(--tf));letter-spacing:.04em;padding:7px 7px;
+    animation:pickPulse 1.6s ease-in-out infinite}
+  .vs.picked{color:var(--warn);border-color:rgba(255,200,87,.5)}
+  @keyframes pickPulse{0%,100%{box-shadow:0 0 0 0 rgba(110,168,254,0)}50%{box-shadow:0 0 0 4px rgba(110,168,254,.18)}}
+  .sheet{position:fixed;inset:0;z-index:45;background:rgba(4,7,10,.72);
+    display:flex;align-items:flex-end;justify-content:center;
+    padding:16px calc(16px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left))}
+  .sheetCard{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:14px;width:100%;max-width:440px}
+  .laneOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .laneOpts button{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    color:var(--text);padding:9px 10px;text-align:left;min-height:52px;font-family:inherit}
+  .laneOpts button b{display:block;font-size:calc(13px * var(--tf))}
+  .laneOpts button small{display:block;color:var(--dim);font-size:calc(10.5px * var(--tf));margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .laneOpts button.on{border-color:var(--accent)}
+  .laneOpts button.on b,.laneOpts button.on small{color:var(--accent)}
+  .sheetClose{margin-top:10px;width:100%;background:transparent;border:1px solid var(--line);
+    color:var(--dim);border-radius:12px;padding:10px;font-weight:700;font-family:inherit}
+
+  /* one teammate, everything about them — fills the screen */
+  .mateCard{width:100%;height:100%;max-width:none;display:flex;flex-direction:column;
+    justify-content:space-between;padding:16px}
+  .mateTop{display:flex;align-items:center;gap:12px}
+  .mateAvBox{flex:0 0 auto;display:flex}
+  .mateAv{width:clamp(44px,14vh,120px);height:clamp(44px,14vh,120px);border-radius:50%;
+    position:relative;overflow:hidden;flex:0 0 auto;background:var(--card2);
+    border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
+    font-size:calc(16px * var(--tf));font-weight:900;color:var(--dim)}
+  .mateAv .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+  .mateAv.me{border-color:var(--accent)}
+  .mateAv.dead{filter:grayscale(.8) brightness(.8)}
+  .mateId{flex:1 1 auto;min-width:0}
+  .mateName{font-size:calc(19px * var(--tf));font-weight:800;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .mateSub{color:var(--dim);font-size:calc(11.5px * var(--tf));margin-top:2px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .mateSub .out{color:var(--bad);font-weight:700}
+  .mateNav{display:flex;gap:6px;flex:0 0 auto}
+  .mateArrow{width:clamp(34px,7vh,56px);height:clamp(34px,7vh,56px);border-radius:10px;background:var(--card2);
+    border:1px solid var(--line);color:var(--text);font-size:calc(20px * var(--tf));
+    line-height:1;padding:0;font-family:inherit}
+  .mateArrow:active{border-color:var(--accent)}
+  .mateCells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;
+    flex:0 0 auto;align-content:start}
+  .mcell{background:var(--card2);border-radius:10px;padding:6px;text-align:center;
+    display:flex;flex-direction:column;justify-content:center}
+  .mcell b{display:block;font-size:calc(15.5px * var(--tf));font-variant-numeric:tabular-nums}
+  .mcell span{display:block;font-size:calc(8.5px * var(--tf));color:var(--dim);
+    text-transform:uppercase;letter-spacing:.05em;font-weight:700;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mateItems{display:flex;gap:6px;margin-top:10px;flex:0 0 auto;align-items:center;justify-content:center}
+  .mslot{width:clamp(32px,min(12vh,11.5vw),125px);height:clamp(32px,min(12vh,11.5vw),125px);border-radius:8px;
+    background:var(--card2);border:1px solid var(--line);overflow:hidden;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .mslot img{width:100%;height:100%;object-fit:cover;display:block}
+  .mslot.empty{border:1px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+  .mateSpells{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}
+  .mscell{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:5px 10px;
+    font-size:calc(11px * var(--tf));color:#c9d6e6;max-width:100%;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .mateCard .sheetClose{flex:0 0 auto;margin-top:10px;padding:calc(10px * var(--tf))}
+
+  /* full scoreboard — every player's K/D/A, CS and seven items */
+  .boardCard{width:100%;height:100%;max-width:none;display:flex;flex-direction:column;
+    padding:14px;position:relative}
+  .boardTop{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .boardTitle{font-size:calc(12px * var(--tf));font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--dim)}
+  .boardScore{margin-left:auto;font-size:calc(20px * var(--tf));font-weight:900;
+    font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
+  .boardScore b{font-weight:900}
+  .boardScore .up{color:var(--accent)}
+  .boardScore .dn{color:var(--bad)}
+  .boardClose{width:clamp(32px,6vh,48px);height:clamp(32px,6vh,48px);border-radius:12px;
+    background:var(--card2);border:1px solid var(--line);color:var(--text);
+    font-size:calc(15px * var(--tf));line-height:1;padding:0;font-family:inherit;flex:0 0 auto}
+  .boardClose:active{border-color:var(--accent)}
+  .boardCols{display:flex;gap:14px;flex:1 1 auto;min-height:0;margin-top:6px}
+  .boardCol{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+  .boardCol + .boardCol{border-inline-start:1px solid var(--line);padding-inline-start:14px}
+  .boardHead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;
+    color:var(--dim);font-size:calc(9px * var(--tf));font-weight:700;letter-spacing:.07em;
+    text-transform:uppercase;padding-bottom:3px;flex:0 0 auto}
+  .brows{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0}
+  .brow{display:flex;align-items:center;gap:clamp(3px,1.1vh,9px);
+    padding:clamp(1px,.8vh,8px) 0;border-top:1px solid rgba(255,255,255,.06);min-width:0}
+  .brow:first-child{border-top:0}
+  .bav{position:relative;width:clamp(24px,5.4vh,56px);height:clamp(24px,5.4vh,56px);
+    border-radius:50%;background:var(--card2);border:2px solid var(--line);overflow:hidden;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+    font-size:calc(10px * var(--tf));font-weight:900;color:var(--dim)}
+  .bav .ico{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+  .bav .blvl{position:absolute;right:-2px;bottom:-2px;background:#0b0f14;border:1px solid var(--line);
+    border-radius:7px;padding:0 3px;font-size:calc(7.5px * var(--tf));color:var(--text);
+    font-variant-numeric:tabular-nums;line-height:1.4}
+  .brow.me .bav{border-color:var(--accent)}
+  .brow.dead .bav{filter:grayscale(.9) brightness(.7)}
+  .bname{min-width:0;flex:1 1 auto;font-size:calc(11px * var(--tf));font-weight:800;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .byou{font-size:calc(7.5px * var(--tf));color:var(--accent);margin-inline-start:4px;
+    font-weight:900;letter-spacing:.04em}
+  .bdead{background:rgba(255,93,93,.16);color:var(--bad);border-radius:6px;
+    padding:0 4px;font-size:calc(8.5px * var(--tf));font-weight:800;flex:0 0 auto}
+  .bkda,.bcs,.bgold{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums}
+  .bkda b,.bcs b,.bgold b{display:block;font-size:calc(11px * var(--tf));font-weight:800;line-height:1.2}
+  .bkda span,.bcs span,.bgold span{display:block;font-size:calc(6.5px * var(--tf));color:var(--dim);
+    text-transform:uppercase;letter-spacing:.03em;font-weight:700;line-height:1.1}
+  .bgold{display:none}
+  @media (min-width:1000px){.bgold{display:block}}
+  .bitems{display:flex;gap:clamp(1px,.4vh,4px);margin-inline-start:auto;flex:0 0 auto}
+  .bitem{width:clamp(15px,4.4vh,36px);height:clamp(15px,4.4vh,36px);border-radius:4px;
+    background:var(--card2);border:1px solid var(--line);overflow:hidden;flex:0 0 auto}
+  .bitem img{width:100%;height:100%;object-fit:cover;display:block}
+  .bitem.empty{border-style:dashed;background:transparent;opacity:.5}
+  .bitem:active{border-color:var(--accent)}
+  .boardTip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+    background:var(--card);border:1px solid var(--accent);border-radius:10px;
+    padding:6px 12px;font-size:calc(11px * var(--tf));font-weight:700;white-space:nowrap;
+    pointer-events:none}
+  /* gank warning: pinned under the header so it reads first, over the map too */
+  .gank{position:fixed;left:50%;top:calc(var(--hh,56px) + 8px);
+    transform:translateX(-50%);z-index:65;max-width:94vw;padding:7px 14px;
+    border-radius:999px;background:rgba(48,18,10,.96);border:1px solid var(--warn);
+    color:#ffd9a8;font-size:calc(12px * var(--tf));font-weight:800;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;
+    animation:gankPulse 1.2s ease-in-out infinite}
+  .gank b{color:#fff;font-weight:900}
+  .gank .gav{display:inline-block;width:22px;height:22px;border-radius:50%;object-fit:cover;
+    vertical-align:-6px;margin-inline-end:5px;border:1px solid var(--warn);
+    background:#0b0f14}
+  .gank .gdot{display:inline-block;width:8px;height:8px;border-radius:50%;
+    background:var(--warn);box-shadow:0 0 10px var(--warn);margin-inline-end:7px;
+    vertical-align:middle;animation:gankBlink .9s steps(2,start) infinite}
+  /* only non-lane enemies off the map: same line, no pulse, no colour */
+  .gank.quiet{animation:none;background:rgba(19,24,31,.93);border-color:var(--line);
+    color:var(--dim);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .gank.quiet b{color:#c9d4e2;font-weight:800}
+  .gank.quiet .gav{border-color:var(--line);filter:saturate(.55);opacity:.92}
+  /* D-pad / keyboard: make the selected control visible on a TV */
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @keyframes gankPulse{0%,100%{border-color:rgba(255,200,87,.9)}50%{border-color:#ff7a45}}
+  @keyframes gankBlink{50%{opacity:.2}}
+  @media (max-width:560px){
+    .gank{white-space:normal;border-radius:16px;width:94vw}
+  }
+  @media (max-width:560px), (orientation:portrait){
+    body.gankw #game{padding-top:calc(var(--gh,34px) + 16px)}
+  }
+  @media (orientation:portrait){
+    .boardCols{flex-direction:column;gap:6px}
+    .boardCol + .boardCol{border-inline-start:0;padding-inline-start:0;
+      border-top:1px solid var(--line);padding-top:6px}
+    .boardHead{padding-top:2px}
+    .brow{padding:3px 0}
+  }
+  @media (min-height:700px) and (min-width:600px){
+    .bav{width:clamp(36px,6.2vh,76px);height:clamp(36px,6.2vh,76px)}
+    .bname{font-size:calc(15px * var(--tf))}
+    .bkda b,.bcs b,.bgold b{font-size:calc(15px * var(--tf))}
+    .bkda span,.bcs span,.bgold span{font-size:calc(9px * var(--tf))}
+    .bitem{width:clamp(20px,4.2vh,36px);height:clamp(20px,4.2vh,36px);border-radius:6px}
+    .brow{gap:8px;padding:calc(1.4vh) 0}
+    .boardHead{font-size:calc(11px * var(--tf))}
+    .boardTitle{font-size:calc(15px * var(--tf))}
+  }
+  @media (max-width:560px){
+    .boardCard{padding:10px}
+    .bav{width:26px;height:26px;border-width:1.5px}
+    .bav .blvl{font-size:calc(7px * var(--tf))}
+    .bname{flex:0 1 auto;min-width:46px;font-size:calc(10px * var(--tf))}
+    .byou{font-size:calc(7px * var(--tf))}
+    .bkda b,.bcs b{font-size:calc(10px * var(--tf))}
+    .bkda span,.bcs span{font-size:calc(6.5px * var(--tf))}
+    .brow{gap:3px;padding:3px 0;min-height:0}
+    .bitem{width:22px;height:22px;border-radius:4px}
+    .bitems{gap:3px}
+    .bdead{font-size:calc(7.5px * var(--tf));padding:0 3px}
+  }
+  @media (min-height:700px){
+    .mcell{padding:14px 8px}
+    .mcell b{font-size:calc(20px * var(--tf))}
+    .mcell span{font-size:calc(10px * var(--tf))}
+    .mscell{padding:8px 14px}
+  }
+  @media (min-height:1000px){
+    .mateAv{width:clamp(96px,15vh,190px);height:clamp(96px,15vh,190px)}
+    .mateName{font-size:calc(24px * var(--tf))}
+    .mateSub{font-size:calc(14px * var(--tf))}
+    .mateArrow{width:clamp(48px,7vh,64px);height:clamp(48px,7vh,64px)}
+    .mcell{padding:22px 10px;border-radius:14px}
+    .mcell b{font-size:calc(24px * var(--tf))}
+    .mcell span{font-size:calc(12px * var(--tf))}
+    .mscell{padding:10px 18px;font-size:calc(13px * var(--tf))}
+  }
+  .mateSeen{color:#5d6b80;font-size:calc(9.5px * var(--tf));margin-top:8px;text-align:center}
+
+  /* fun: kill / death celebration */
+  .party{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;pointer-events:none;
+    background:radial-gradient(circle at 50% 45%,rgba(11,15,20,.74),rgba(6,9,12,.94) 72%);
+    opacity:0;transform:scale(1.04)}
+  .party.show{opacity:1;transform:none;animation:partyIn .22s ease-out}
+  .party .face{font-size:calc(clamp(64px,22vh,124px) * var(--tf));line-height:1;display:flex;
+    align-items:center;justify-content:center;gap:clamp(10px,2.4vh,18px);
+    animation:pop .6s cubic-bezier(.2,1.7,.4,1) both}
+  .party .pav{width:clamp(58px,20vh,110px);height:clamp(58px,20vh,110px);
+    border-radius:50%;position:relative;overflow:hidden;display:flex;
+    align-items:center;justify-content:center;background:var(--card2);
+    border:3px solid var(--bad);color:#ffb3b3;font-weight:900;
+    font-size:calc(clamp(18px,6vh,34px) * var(--tf));box-shadow:0 0 26px rgba(255,93,93,.28)}
+  .party .pav .ico{position:absolute;inset:0;width:100%;height:100%;
+    border-radius:50%;object-fit:cover;filter:grayscale(.35) brightness(.95)}
+  .party .pdrag{display:block;height:clamp(84px,27vh,220px);width:auto;max-width:82vw;
+    object-fit:contain;filter:drop-shadow(0 0 26px rgba(61,220,151,.35));
+    animation:pop .6s cubic-bezier(.2,1.7,.4,1) both}
+  .party.death .pdrag{filter:grayscale(.35) brightness(.82) drop-shadow(0 0 26px rgba(255,93,93,.35))}
+  .party .pitem{display:block;width:clamp(58px,20vh,110px);height:clamp(58px,20vh,110px);
+    border-radius:14px;border:3px solid var(--warn);object-fit:cover;background:var(--card2);
+    box-shadow:0 0 26px rgba(255,200,87,.35);
+    animation:pop .6s .08s cubic-bezier(.2,1.7,.4,1) both}
+  .party .pbig{font-size:calc(clamp(26px,8.6vw,56px) * var(--tf));font-weight:900;letter-spacing:.05em;
+    margin-top:8px;animation:pop .5s .07s cubic-bezier(.2,1.7,.4,1) both;
+    max-width:94vw;line-height:1.05}
+  .party .pbig.good{color:var(--good);text-shadow:0 0 26px rgba(61,220,151,.35)}
+  .party .pbig.bad{color:var(--bad);text-shadow:0 0 26px rgba(255,93,93,.3)}
+  .party .pbig.warn{color:var(--warn);text-shadow:0 0 26px rgba(255,200,87,.28)}
+  .party .psub{color:#c3d1e2;font-size:calc(clamp(12px,3.4vw,15px) * var(--tf));margin-top:9px;
+    max-width:84vw;line-height:1.4;font-weight:600}
+  .confetti{position:absolute;top:-8vh;width:9px;height:14px;border-radius:2px;
+    animation:fall linear forwards}
+  @keyframes partyIn{to{opacity:1;transform:scale(1)}}
+  @keyframes pop{0%{transform:scale(.25) rotate(-9deg);opacity:0}
+    62%{transform:scale(1.09) rotate(2deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes fall{0%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(118vh) rotate(560deg)}}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.4);color:var(--good)}100%{transform:scale(1)}}
+  .bump{display:inline-block;animation:bump .5s ease-out}
+
+  /* victory / defeat */
+  .finish{position:fixed;inset:0;z-index:70;display:flex;align-items:center;
+    justify-content:center;text-align:center;overflow:hidden;
+    background:radial-gradient(circle at 50% 38%,#12281d,#05080b 74%)}
+  .finish.lose{background:radial-gradient(circle at 50% 38%,#2a1310,#05080b 74%)}
+  .finish .fw{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+  .finFaceSet{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+  .finInner{position:relative;z-index:2;display:flex;flex-direction:column;
+    align-items:center;padding:18px 20px calc(18px + env(safe-area-inset-bottom))}
+  .finFace{font-size:calc(clamp(54px,17vh,120px) * var(--tf));line-height:1;
+    animation:pop .6s cubic-bezier(.2,1.7,.4,1) both}
+  .finBig{font-size:calc(clamp(30px,9vw,64px) * var(--tf));font-weight:900;letter-spacing:.09em;
+    margin-top:8px;animation:pop .5s .06s cubic-bezier(.2,1.7,.4,1) both}
+  .finish.win .finBig{color:var(--good);text-shadow:0 0 30px rgba(61,220,151,.45)}
+  .finish.lose .finBig{color:var(--bad);text-shadow:0 0 30px rgba(255,93,93,.4)}
+  .finish.draw .finBig{color:var(--warn)}
+  .finLine{margin-top:12px;font-size:calc(clamp(13px,2.3vh,17px) * var(--tf));color:#d6e1ee;
+    font-variant-numeric:tabular-nums}
+  .finSub{margin-top:6px;font-size:calc(clamp(11px,1.9vh,14px) * var(--tf));color:var(--dim);
+    font-variant-numeric:tabular-nums}
+  .finClose{margin-top:16px;background:transparent;border:1px solid var(--line);
+    color:var(--dim);border-radius:12px;padding:10px 22px;font-weight:700;
+    font-family:inherit;min-height:44px}
+  .sadFace{position:absolute;top:-12vh;line-height:1;opacity:0;
+    animation:sadDrop linear infinite}
+  @keyframes sadDrop{0%{transform:translateY(0) rotate(-6deg);opacity:0}
+    10%{opacity:.85}80%{opacity:.75}
+    100%{transform:translateY(124vh) rotate(14deg);opacity:0}}
+
+  /* states */
+  .wait{text-align:center;padding:64px 20px}
+  .wait .pulse{width:54px;height:54px;border-radius:50%;border:3px solid var(--line);
+    border-top-color:var(--accent);margin:0 auto 20px;animation:spin 1.1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .wait h2{font-size:calc(18px * var(--tf));margin:0 0 8px}
+  .wait p{color:var(--dim);font-size:calc(13.5px * var(--tf));line-height:1.5;margin:0 auto;max-width:340px}
+  .hide{display:none!important}
+  .dot.pick{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+
+  /* champion select */
+  #cs{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:8px;
+    padding:4px 0;min-height:0}
+  .csHead{display:flex;align-items:center;gap:12px;justify-content:center}
+  .csTitle{font-size:calc(clamp(15px,2.5vw,21px) * var(--tf));font-weight:800;letter-spacing:.045em;
+    line-height:1.15;text-align:center}
+  .csTimer{font-variant-numeric:tabular-nums;font-weight:800;
+    font-size:calc(clamp(16px,2.6vw,22px) * var(--tf));background:var(--card2);border:1px solid var(--line);
+    border-radius:10px;padding:2px 10px;flex:0 0 auto}
+  .csTimer.hot{color:var(--warn);border-color:rgba(255,200,87,.55)}
+  .csTimer.now{color:var(--bad);border-color:rgba(255,93,93,.6);
+    animation:blink .8s steps(2,end) infinite}
+  @keyframes blink{50%{opacity:.35}}
+  .csSub{text-align:center;color:var(--dim);font-size:calc(11.5px * var(--tf));font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
+  .csRow{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:6px 9px;display:flex;align-items:center;gap:9px;min-width:0}
+  .csRow.foe{border-color:rgba(255,93,93,.35)}
+  .csRow>b{font-size:calc(9.5px * var(--tf));letter-spacing:.09em;color:var(--dim);width:44px;
+    flex:0 0 auto;text-transform:uppercase}
+  .csRow.foe>b{color:#ffa1a1}
+  .csList{display:flex;gap:6px;flex:1 1 auto;min-width:0;justify-content:space-around}
+  .cslot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1 1 0}
+  .cav{width:40px;height:40px;border-radius:50%;background:var(--card2);
+    border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
+    font-size:calc(13px * var(--tf));font-weight:800;color:var(--dim);position:relative;overflow:hidden;
+    flex:0 0 auto}
+  .cslot.me .cav{border-color:var(--accent);color:var(--accent);
+    box-shadow:0 0 0 3px rgba(110,168,254,.18)}
+  .csRow.foe .cav{border-color:rgba(255,93,93,.5);color:#ffa1a1}
+  .cslot.empty .cav{border-style:dashed;opacity:.65}
+  .cname{font-size:calc(9.5px * var(--tf));font-weight:700;max-width:100%;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;color:#c9d6e6}
+  .cslot.me .cname{color:var(--accent)}
+  .cpos{font-size:calc(8px * var(--tf));letter-spacing:.07em;color:#66758a;font-weight:700;
+    text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .cslot.me .cpos{color:var(--accent)}
+  .foot{text-align:center;color:#4d5b6e;font-size:calc(11px * var(--tf));margin-top:18px}
+
+  /* ------------- compact base pass: everything visible, no scrolling ------ */
+  header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+  .wrap{padding-bottom:12px}
+  .card{padding:11px;border-radius:14px;margin-top:8px}
+  .avatar{width:50px;height:50px;font-size:calc(20px * var(--tf))}
+  .side .who{font-size:calc(14px * var(--tf))}
+  .side .sub{font-size:calc(10.5px * var(--tf))}
+  .scoreline{margin-bottom:6px}
+  .scoreline b{font-size:calc(18px * var(--tf))}
+  .tiles{gap:6px;margin-top:8px}
+  .tile{padding:8px 5px}
+  .tile b{font-size:calc(18px * var(--tf))}
+  .diff{gap:6px;margin-top:6px}
+  .dcell{padding:7px 5px}
+  .dcell b{font-size:calc(17px * var(--tf))}
+  .objs{gap:6px;margin-top:6px}
+  .obj{padding:8px 9px}
+  .obj b{font-size:calc(15px * var(--tf))}
+  .spellRow{margin-top:5px;gap:5px}
+  .spellBtn{min-height:32px;padding:3px 7px}
+  .spellBtn small{font-size:calc(11.5px * var(--tf))}
+  .tip{font-size:calc(12.5px * var(--tf));padding:5px 0}
+  .foot{margin-top:6px}
+
+  /* short portrait (small phones): same trick, one column stays */
+  @media (orientation:portrait) and (max-height:860px){
+    header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
+    .wrap{padding-bottom:0}
+    .card{padding:5px;margin-top:3px}
+    .avatar{width:48px;height:48px;font-size:calc(18px * var(--tf))}
+    .side .who{font-size:calc(13px * var(--tf))}
+    .side .sub{font-size:calc(10px * var(--tf))}
+    .tiles{margin-top:3px;gap:5px}
+    .tile{padding:4px}
+    .tile b{font-size:calc(16px * var(--tf))}
+    .tile span,.dcell span,.obj span{font-size:calc(9px * var(--tf))}
+    .diff{margin-top:4px;gap:5px}
+    .dcell{padding:4px}
+    .dcell b{font-size:calc(15px * var(--tf))}
+    .scoreline b{font-size:calc(16px * var(--tf))}
+    .mav{width:31px;height:31px;font-size:calc(9.5px * var(--tf))}
+    .mname{font-size:calc(9.5px * var(--tf))}
+    .mav .mcd{font-size:calc(8.5px * var(--tf))}
+    .objs{margin-top:3px;gap:5px}
+    .obj{padding:5px 7px}
+    .obj b{font-size:calc(14px * var(--tf))}
+    .spellRow{margin-top:4px;gap:4px}
+    .spellBtn{min-height:26px;padding:2px 6px;border-radius:9px}
+    .spellBtn b{font-size:calc(9.5px * var(--tf))}
+    .spellBtn small{font-size:calc(11px * var(--tf))}
+    .osub2{font-size:calc(9px * var(--tf))}
+    .statline,.tally{font-size:calc(9.5px * var(--tf));margin-top:4px}
+    .tip{font-size:calc(11.5px * var(--tf));padding:2px 0;line-height:1.25}
+    html[dir="rtl"] .tip{padding:1px 0}
+    .foot{display:none}
+    #cs{gap:6px}
+    .cav{width:34px;height:34px;font-size:calc(11px * var(--tf))}
+  }
+  /* very short portrait: chips go beside the circles to save a line */
+  @media (orientation:portrait) and (max-height:700px){
+    .mate{flex-direction:row;gap:3px;justify-content:center}
+    .mname{font-size:calc(9px * var(--tf))}
+    .scoreline .roster{margin-top:2px}
+  }
+
+  /* ---------------- landscape: two columns, notch-safe edges ---------------- */
+  @media (orientation:landscape) and (min-width:620px){
+    header{padding-left:calc(14px + env(safe-area-inset-left));
+      padding-right:calc(14px + env(safe-area-inset-right))}
+    .wrap{max-width:none;padding-left:calc(12px + env(safe-area-inset-left));
+      padding-right:calc(12px + env(safe-area-inset-right))}
+    #game{display:grid;grid-template-columns:minmax(0,var(--spl,50%)) 14px minmax(0,1fr);
+      grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch}
+    .col-a,.col-b{display:flex;flex-direction:column;gap:10px;min-width:0;height:100%}
+    .card{margin-top:0}
+    .foot{margin-top:0}
+  }
+  /* short screens (phone on its side): tighten everything up */
+  @media (orientation:landscape) and (max-height:560px){
+    header{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px}
+    .snd{padding:3px 9px;border-radius:8px}
+    #langBtn{padding:3px 10px}
+    .card{padding:3px;border-radius:11px}
+    .duel{gap:4px}
+    .avatar{width:38px;height:38px;font-size:calc(13px * var(--tf))}
+    .side .who{font-size:calc(12.5px * var(--tf));margin-top:1px}
+    .side .sub{font-size:calc(9.5px * var(--tf));margin-top:1px}
+    .tiles{gap:4px;margin-top:3px}
+    .tile{padding:2px 3px}
+    .tile b{font-size:calc(14px * var(--tf))}
+    .tile span,.dcell span,.obj span{font-size:calc(8.5px * var(--tf))}
+    .diff{gap:4px;margin-top:2px}
+    .dcell{padding:1px}
+    .dcell b{font-size:calc(14px * var(--tf))}
+    .scoreline{gap:5px;margin-bottom:4px}
+    .killCard .scoreline{margin-bottom:1px}
+    .killCard .scoreline b{font-size:calc(15px * var(--tf))}
+    .foeLine{margin-top:1px}
+    .mav{width:30px;height:30px;font-size:calc(9px * var(--tf));border-width:1.5px}
+    .mname{font-size:calc(9.5px * var(--tf))}
+    .mav .mcd{font-size:calc(8.5px * var(--tf))}
+    .scoreline .roster{gap:5px;margin-top:1px}
+    .mate{flex-direction:row;gap:3px;justify-content:center}
+    .objs{gap:4px;margin-top:2px}
+    .obj{padding:1px 5px;gap:4px}
+    .objs .obj b{font-size:calc(13.5px * var(--tf))}
+    .objs .obj .ico{font-size:calc(13px * var(--tf))}
+    .spellRow{margin-top:3px;gap:4px}
+    .spellBtn{min-height:24px;padding:1px 6px;border-radius:8px}
+    .spellBtn b{font-size:calc(9px * var(--tf))}
+    .spellBtn small{font-size:calc(10.5px * var(--tf))}
+    .osub2{font-size:calc(8.5px * var(--tf));margin-top:0}
+    .statline,.tally{font-size:calc(9px * var(--tf));margin-top:3px}
+    .statline{margin-top:4px}
+    .tip{font-size:calc(11.5px * var(--tf));padding:2px 0;line-height:1.25}
+    html[dir="rtl"] .tip{padding:2px 0}
+    html[dir="rtl"] .wrap{padding-bottom:0}
+    .label{font-size:calc(9.5px * var(--tf))}
+    .itemline{font-size:calc(10.5px * var(--tf))}
+    .itemrow+.itemrow{margin-top:4px}
+    .foot{display:none}
+    .wrap{padding-bottom:0}
+    #cs{gap:6px}
+    .csTimer{font-size:calc(16px * var(--tf));padding:1px 8px}
+    .cav{width:32px;height:32px;font-size:calc(10.5px * var(--tf))}
+    .cname{font-size:calc(9px * var(--tf))}
+  }
+  /* tiny landscape (short browser chrome / small phones) */
+  @media (orientation:landscape) and (max-height:380px){
+    header{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px}
+    .brand{font-size:calc(13px * var(--tf))}
+    .clock{font-size:calc(13px * var(--tf))}
+    .wrap{padding-bottom:2px}
+    .card{padding:4px 8px}
+    .avatar{width:40px;height:40px;font-size:calc(14px * var(--tf))}
+    .side .who{font-size:calc(12px * var(--tf))}
+    .side .sub{font-size:calc(9px * var(--tf))}
+    .tiles{margin-top:2px}
+    .tile{padding:2px;border-radius:9px}
+    .tile b{font-size:calc(13px * var(--tf))}
+    .tile span,.dcell span,.obj span{font-size:calc(8px * var(--tf))}
+    .diff{margin-top:2px}
+    .dcell{padding:1px;border-radius:9px}
+    .dcell b{font-size:calc(13px * var(--tf))}
+    .killCard .scoreline{margin-bottom:2px;flex-wrap:nowrap}
+    .foeLine{margin-top:2px}
+    .mav{width:28px;height:28px;font-size:calc(8.5px * var(--tf));border-width:1.5px}
+    .mname{font-size:calc(8px * var(--tf))}
+    .mav .mcd{font-size:calc(7.5px * var(--tf));padding:0 1px}
+    .scoreline .roster .mate{flex:0 1 auto;min-width:0}
+    .mate{flex-direction:row;gap:2px;justify-content:center}
+    .scoreline .roster{flex:1 1 auto;margin:0 0 0 auto;gap:3px}
+    .mav .mcd{font-size:calc(8px * var(--tf))}
+    .objs{margin-top:2px}
+    .obj{padding:2px 5px;gap:4px;border-radius:9px}
+    .obj b{font-size:calc(13px * var(--tf))}
+    .spellRow{margin-top:2px}
+    .spellBtn{min-height:23px;padding:1px 5px}
+    .spellBtn b{font-size:calc(8.5px * var(--tf))}
+    .spellBtn small{font-size:calc(9.5px * var(--tf))}
+    .osub2{display:none}
+    .statline,.tally{font-size:calc(8.5px * var(--tf));margin-top:2px}
+    .tip{font-size:calc(10.5px * var(--tf));padding:1px 0}
+    #cs{gap:4px;padding:2px 0}
+    .csHead{gap:8px}
+    .csTitle{font-size:calc(13px * var(--tf))}
+    .csTimer{font-size:calc(14px * var(--tf));padding:1px 7px;border-radius:8px}
+    .csSub{font-size:calc(9px * var(--tf))}
+    .csRow{padding:2px 6px;border-radius:9px}
+    .csRow>b{font-size:calc(8px * var(--tf));width:34px}
+    .cav{width:26px;height:26px;font-size:calc(8.5px * var(--tf));border-width:1.5px}
+    .cname{font-size:calc(8px * var(--tf))}
+    .cpos{font-size:calc(6.5px * var(--tf))}
+  }
+  /* tall portrait (modern phones): trim chrome, spend the pixels on type */
+  @media (orientation:portrait) and (min-height:861px){
+    header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
+    .wrap{padding-bottom:0}
+    .card{padding:5px;margin-top:3px}
+    .tiles{margin-top:3px;gap:5px}
+    .tile{padding:4px}
+    .diff{margin-top:3px;gap:5px}
+    .dcell{padding:3px}
+    .objs{margin-top:3px;gap:5px}
+    .obj{padding:5px 7px}
+    .spellRow{margin-top:4px;gap:4px}
+    .spellBtn{min-height:26px;padding:2px 6px}
+    .tip{padding:2px 0;line-height:1.25}
+  }
+  @media (orientation:portrait){ :root{--tf:1.15} }
+  @media (orientation:portrait) and (max-height:760px){ :root{--tf:1.08} }
+  @media (orientation:landscape){ :root{--tf:1.14} }
+  /* tablets (big landscape CSS viewport): use the whole screen — full width,
+     bigger portraits, and the tips card spreads its tips over the leftover height */
+  @media (orientation:landscape) and (min-width:1100px){
+    :root{--tf:1.62}
+    header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
+    .wrap{padding-bottom:0}
+    #game{max-width:none;margin:0}
+    .card{padding:11px}
+    .avatar{width:108px;height:108px}
+    .mav{width:72px;height:72px;font-size:calc(19px * var(--tf));border-width:3px}
+    .cav{width:72px;height:72px}
+    .objs{gap:8px}
+    .obj{padding:9px 11px}
+    .objs .obj .ico{font-size:calc(19px * var(--tf))}
+    .killCard .scoreline{gap:10px}
+    .tally{font-size:calc(12.5px * var(--tf))}
+    /* data cards stay compact; the tips card soaks up the rest of the height */
+    .col-a > .card, .col-b > .card{flex:0 0 auto}
+    /* ARAM has no pit chips, so the kills card takes the freed height */
+    body.aram .col-a > .card.killCard{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between}
+    #tipsCard{flex:1 1 auto;justify-content:flex-start}
+    #tips{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+    .tip{font-size:calc(15px * var(--tf))}
+  }
+  /* tablets held upright: the phone column would leave half the screen empty */
+  @media (orientation:portrait) and (min-width:620px){
+    :root{--tf:1.55}
+    .wrap{max-width:none;padding-left:18px;padding-right:18px}
+    header{padding-left:18px;padding-right:18px}
+    .avatar{width:130px;height:130px}
+    .mav{width:86px;height:86px;font-size:calc(22px * var(--tf));border-width:3px}
+    .cav{width:86px;height:86px}
+    .objs{gap:8px}
+    .obj{padding:10px 12px}
+    .objs .obj .ico{font-size:calc(20px * var(--tf))}
+    .tally{font-size:calc(13px * var(--tf))}
+    #game{display:flex;flex-direction:column}
+    .col-a{flex:0 0 auto}
+    .col-b{flex:1 1 auto}
+    .col-a > .card, .col-b > .card{flex:0 0 auto}
+    #tipsCard{flex:1 1 auto;justify-content:flex-start}
+    #tips{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+    .tip{font-size:calc(15px * var(--tf))}
+  }
+  /* narrow phones: keep the header on one line now that MAP lives there too */
+  @media (max-width:620px){
+    header{gap:6px;padding-left:10px;padding-right:10px}
+    .brand{white-space:nowrap}
+    .brand small{display:none}
+    .snd{padding:5px 8px}
+    #langBtn{padding:5px 9px}
+    #updBtn{width:30px;flex-basis:30px;padding:0}
+    .clock{margin-inline-start:4px;font-size:calc(13px * var(--tf))}
+  }
+  /* extra-narrow portrait phones: tighten the header so the update icon fits */
+  @media (max-width:440px){
+    header{gap:4px;padding-left:8px;padding-right:8px}
+    .brand{font-size:calc(13px * var(--tf))}
+    .snd{padding:5px 6px;letter-spacing:.02em;flex:0 0 auto}
+    #langBtn{padding:5px 7px}
+    #updBtn{width:28px;flex-basis:28px;padding:0}
+    .clock{margin-inline-start:2px;font-size:calc(12px * var(--tf));flex:0 0 auto}
+  }
+  @media (max-width:345px){
+    .brand{display:none}
+  }
+  /* ---- minimap: a copy of the corner of the game screen, served by the PC */
+  #mapPanel{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:60;width:min(92vw,60vh)}
+  body.mapon.mapframe #mapPanel{display:block}
+  #mapImg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;
+    background:#0b0f14;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  #mapWait{display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;
+    text-align:center;padding:18px;aspect-ratio:380/370;border:1px dashed var(--line);
+    border-radius:14px;background:#0b0f14;color:var(--dim);
+    font-size:calc(12px * var(--tf));line-height:1.4}
+  #mapWait b{color:var(--text);font-size:calc(14px * var(--tf))}
+  body.mapon.mapwait #mapPanel{display:block}
+  body.mapon.mapwait #mapImg{display:none}
+  body.mapon.mapwait #mapWait{display:flex}
+  /* wide landscape (tablet, TV): keep it docked on the side instead of covering cards.
+     The TV reports 960 CSS px (1920 at density 2), so the breakpoint sits below that. */
+  @media (orientation:landscape) and (min-width:900px){
+    body{--mapw:min(34vh,26vw,400px)}
+    #mapPanel{left:auto;right:calc(12px + env(safe-area-inset-right));
+      top:calc(50% + 18px);transform:translateY(-50%);width:var(--mapw)}
+    body.mapon.mapframe .wrap{padding-right:calc(var(--mapw) + 30px)}
+  }
+  /* full map: the panel covers the page so the map reads from across the room */
+  #mapPanel.full{left:0;top:0;width:100vw;height:100vh;height:100dvh;
+    transform:none;background:#05070a}
+  #mapPanel.full #mapImg{width:100%;height:100%;object-fit:contain;border:0;
+    border-radius:0;box-shadow:none}
+  #mapPanel.full #mapWait{aspect-ratio:auto;height:100%;border:0;border-radius:0}
+  .mapFullBtn{position:absolute;right:8px;top:8px;z-index:2;padding:5px 10px;
+    border-radius:999px;border:1px solid var(--line);background:rgba(10,14,20,.82);
+    color:var(--text);font:inherit;font-size:calc(11px * var(--tf));font-weight:800;
+    letter-spacing:.04em;cursor:pointer}
+  #mapPanel.full .mapFullBtn{right:calc(12px + env(safe-area-inset-right));
+    top:calc(12px + env(safe-area-inset-top));padding:9px 15px;
+    font-size:calc(15px * var(--tf))}
+  .mapFullBtn:active{background:var(--accent);color:#04121a}
+
+  /* ---- dashboard layout on a tablet: hold a card to move it, pull a corner
+     to resize it, drag the middle bar to re-split the two columns */
+  #game .card{position:relative}
+  .rz,.split{display:none}
+  .card.dragging{position:fixed;z-index:80;margin:0!important;pointer-events:none;
+    box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:.96;transition:none;
+    border-color:var(--accent)}
+  .card.sized{flex:none}
+  .cardPh{border:1px dashed var(--line);border-radius:16px;margin-top:12px;
+    background:rgba(255,255,255,.035)}
+  body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+  @media (orientation:landscape) and (min-width:620px){
+    .cardPh{margin-top:0}
+    .split{display:block;position:relative;cursor:col-resize;touch-action:none}
+    .split::before{content:"";position:absolute;left:50%;top:50%;
+      transform:translate(-50%,-50%);width:4px;height:min(38%,180px);border-radius:4px;
+      background:var(--line)}
+    .split:active::before,.split.drag::before{background:var(--accent)}
+    .rz{display:block;position:absolute;right:0;bottom:0;width:32px;height:32px;
+      cursor:nwse-resize;touch-action:none;opacity:.4;z-index:2}
+    .rz::before{content:"";position:absolute;right:7px;bottom:7px;width:10px;height:10px;
+      border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);
+      border-radius:0 0 4px 0}
+    .rz:active{opacity:1}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="dot"></div>
+  <div class="brand">Rift Live <small id="mode"></small></div>
+  <button class="snd lang" id="langBtn" type="button" aria-label="language">ع</button>
+  <button class="snd hide" id="boardBtn" type="button" aria-label="scoreboard"
+    data-tip="Full scoreboard: every player, K/D/A, CS and their seven items">TAB</button>
+  <button class="snd" id="mapBtn" type="button" aria-label="minimap"
+    data-tip="Show your minimap here — the PC copies it from the game screen">MAP</button>
+  <button class="snd" id="snd" aria-label="sound">SND OFF</button>
+  <button class="snd" id="updBtn" type="button" aria-label="update" data-tip="Check for updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg><span class="unew"></span></button>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<div id="mapPanel" aria-hidden="true"><img id="mapImg" alt="minimap">
+  <button id="mapFull" class="mapFullBtn" type="button" data-t="FULL"
+    data-tip="Fill the screen with the map — tap again to go back">FULL</button>
+  <div id="mapWait"><b data-t="Map paused">Map paused</b>
+    <span data-t="Keep the League window in front on the PC — the map is copied from its screen.">Keep the League window in front on the PC — the map is copied from its screen.</span></div>
+</div>
+
+<div class="wrap">
+  <div class="wait" id="wait">
+    <div class="pulse"></div>
+    <h2 id="waitTitle" data-t="Waiting for a game">Waiting for a game</h2>
+    <p id="waitText">Open League and start any match — Practice Tool works too. This page updates itself.</p>
+    <div class="foot" id="diag" style="margin-top:16px"></div>
+  </div>
+
+  <div id="cs" class="hide">
+    <div class="csHead">
+      <div class="csTitle" data-t="CHOOSE YOUR CHAMPION CAREFULLY">CHOOSE YOUR CHAMPION CAREFULLY</div>
+      <div class="csTimer" id="csTimer">--</div>
+    </div>
+    <div class="csSub" id="csSub">Reading champion select…</div>
+    <div class="csRow"><b data-t="Your team">Your team</b><div class="csList" id="csUs"></div></div>
+    <div class="csRow foe"><b data-t="Enemies">Enemies</b><div class="csList" id="csThem"></div></div>
+  </div>
+
+  <div id="game" class="hide">
+    <div class="col-a">
+    <div class="card" id="champCard">
+      <div class="duel">
+        <div class="side me">
+          <div class="avatar" id="meAv">?</div>
+          <div class="who" id="meChamp">—</div>
+          <div class="sub" id="meSub">Lv —</div>
+          <div class="dead hide" id="meDead">DEAD</div>
+        </div>
+        <button class="vs" id="laneBtn" type="button" aria-label="pick your lane">VS</button>
+        <div class="side them" id="opSide">
+          <div class="avatar" id="opAv">?</div>
+          <div class="who" id="opChamp">—</div>
+          <div class="sub" id="opSub">Lv —</div>
+          <div class="osub2 hide" id="opMeta"></div>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><b id="tCs">0</b><span data-t="My CS">My CS</span></div>
+        <div class="tile"><b id="tCspm">0</b><span data-t="CS / min">CS / min</span></div>
+        <div class="tile"><b id="tGold">0</b><span data-t="Gold">Gold</span></div>
+      </div>
+
+      <div class="diff">
+        <div class="dcell"><b id="dCs">0</b><span data-t="CS diff">CS diff</span></div>
+        <div class="dcell"><b id="dLvl">0</b><span data-t="Level diff">Level diff</span></div>
+        <div class="dcell"><b id="dGold">0</b><span data-t="Gold diff*">Gold diff*</span></div>
+      </div>
+    </div>
+
+    <div class="card killCard" id="killCard">
+      <div class="scoreline">
+        <span class="label" data-t="Kills">Kills</span>
+        <b id="kUs" class="pos">0</b><span class="dash">–</span><b id="kThem" class="neg">0</b>
+        <span class="ttag" id="ttag">Team</span>
+        <div class="roster" id="roster"></div>
+      </div>
+      <div class="scoreline foeLine" id="foeLine">
+        <span class="label" data-t="Enemies">Enemies</span>
+        <span class="ttag mut" id="etag">0/0</span>
+        <div class="roster" id="eroster"></div>
+      </div>
+      <div class="objs" id="objs">
+        <div class="obj" id="objDrag"><div class="ico">🐉</div><div><b id="dragT">—</b><span id="dragL" data-t="Dragon">Dragon</span></div></div>
+        <div class="obj buf" id="objHerald" role="button" tabindex="0" data-tip="Tap when Herald is taken — tap again to undo" title="Tap when Herald is taken — tap again to undo"><div class="ico">👾</div><div><b id="heraldT">—</b><span data-t="Herald">Herald</span></div></div>
+        <div class="obj" id="objBaron"><div class="ico">👑</div><div><b id="baronT">—</b><span data-t="Baron">Baron</span></div></div>
+        <div class="obj buf" id="objBlue" role="button" tabindex="0" data-tip="Tap when you see Blue taken — 4:30 to come back" title="Tap when you see Blue taken — 4:30 to come back"><div class="ico">🔵</div><div><b id="blueT">—</b><span data-t="Blue">Blue</span></div></div>
+        <div class="obj buf" id="objRed" role="button" tabindex="0" data-tip="Tap when you see Red taken — 4:30 to come back" title="Tap when you see Red taken — 4:30 to come back"><div class="ico">🔴</div><div><b id="redT">—</b><span data-t="Red">Red</span></div></div>
+      </div>
+      <div class="tally hide" id="tally"></div>
+    </div>
+    </div>
+
+    <div class="split" id="split" aria-hidden="true"></div>
+
+    <div class="col-b">
+    <div class="card" id="gearCard">
+      <div class="itemrow"><span class="label" data-t="You">You</span><span class="itemline" id="myItems">none</span></div>
+      <div class="itemrow"><span class="label" data-t="Them">Them</span><span class="itemline" id="opItems">unknown</span></div>
+      <div class="statline" id="myStats">KP — · Vis — · KDA —</div>
+    </div>
+
+    <div class="card" id="timerCard">
+      <div class="label"><span data-t="Enemy timers">Enemy timers</span> <span class="hint" id="spellMeta">tap when used</span></div>
+      <div class="spellRow" id="spellBtns"></div>
+    </div>
+
+    <div class="card" id="tipsCard">
+      <div class="label"><span data-t="What to do">What to do</span> <span class="hint" id="tipPage"></span></div>
+      <div id="tips"></div>
+    </div>
+
+    <div class="foot" id="foot" data-t="* enemy gold is estimated from CS and kills">* enemy gold is estimated from CS and kills</div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet hide" id="laneSheet">
+  <div class="sheetCard">
+    <div class="label" id="sheetTitle" data-t="Which lane are you in?">Which lane are you in?</div>
+    <div class="laneOpts" id="laneOpts"></div>
+    <button class="sheetClose" id="sheetClose" type="button" data-t="Cancel">Cancel</button>
+  </div>
+</div>
+
+<div class="sheet hide" id="mateSheet">
+  <div class="sheetCard mateCard">
+    <div class="mateTop">
+      <div class="mateAvBox" id="mateAvBox"></div>
+      <div class="mateId">
+        <div class="mateName" id="mateName">—</div>
+        <div class="mateSub" id="mateSub"></div>
+      </div>
+      <div class="mateNav">
+        <button class="mateArrow" id="matePrev" type="button" aria-label="previous teammate">‹</button>
+        <button class="mateArrow" id="mateNext" type="button" aria-label="next teammate">›</button>
+      </div>
+    </div>
+    <div class="mateCells" id="mateCells"></div>
+    <div class="mateItems" id="mateItems"></div>
+    <div class="mateSpells" id="mateSpells"></div>
+    <button class="sheetClose" id="mateClose" type="button" data-t="Close">Close</button>
+  </div>
+</div>
+
+<div class="sheet hide" id="boardSheet">
+  <div class="sheetCard boardCard">
+    <div class="boardTop">
+      <div class="boardTitle" data-t="Scoreboard">Scoreboard</div>
+      <div class="boardScore"><b id="bUs">0</b><span>–</span><b id="bThem">0</b></div>
+      <button class="boardClose" id="boardClose" type="button" aria-label="close">✕</button>
+    </div>
+    <div class="boardCols">
+      <div class="boardCol">
+        <div class="boardHead"><span data-t="Your team">Your team</span><span id="bTeamTag">5/5</span></div>
+        <div class="brows" id="bTeam"></div>
+      </div>
+      <div class="boardCol">
+        <div class="boardHead"><span data-t="Enemy team">Enemy team</span><span id="bFoeTag">5/5</span></div>
+        <div class="brows" id="bFoes"></div>
+      </div>
+    </div>
+    <div class="boardTip hide" id="boardTip"></div>
+  </div>
+</div>
+
+<div class="gank hide" id="gank"></div>
+
+<div class="party hide" id="party">
+  <div class="face" id="partyFace">😄</div>
+  <div class="pbig good" id="partyBig">GOOD JOB!</div>
+  <div class="psub" id="partySub"></div>
+</div>
+
+<div class="finish hide" id="finish">
+  <canvas class="fw" id="fw"></canvas>
+  <div class="finFaceSet" id="finFaces"></div>
+  <div class="finInner">
+    <div class="finFace" id="finFace">🏆</div>
+    <div class="finBig" id="finBig">VICTORY</div>
+    <div class="finLine" id="finLine"></div>
+    <div class="finSub" id="finSub"></div>
+    <button class="finClose" id="finClose" type="button" data-t="Close">Close</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* the missing-enemy banner hangs off the header's real height (it changes with
+   safe-area padding and screen size), so measure it instead of guessing */
+(function(){
+  const hd = document.querySelector('header');
+  const sync = () => document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  sync();
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(hd);
+  else window.addEventListener('resize', sync);
+})();
+
+/* ------------------------------------------------------------------ language
+   Egyptian Arabic, switched from the header and remembered on this phone.
+   The bridge sends every coaching tip in both languages, so switching is
+   instant and needs no round trip to the PC. */
+const AR = {
+  'SND ON': '🔊', 'SND OFF': '🔇',
+  'Waiting for a game': 'مستنيين اللعبة',
+  'Open League and start any match — Practice Tool works too. This page updates itself.':
+    'افتح ليج وابدأ أي ماتش — البراكتس تول شغّال برضه. الصفحة بتحدّث نفسها.',
+  'Unreadable game data': 'بيانات اللعبة مش مقروءة',
+  'Riot returned something unexpected. Usually fixes itself on the next second — if not, restart the bridge.':
+    'ريوت رجّع حاجة غريبة. عادةً بتتحل في الثانية الجاية — لو لأ، شغّل البرديج تاني.',
+  'Starting up': 'بيبدأ',
+  'Bridge is reading Riot’s live data…': 'البرديج بيقرا بيانات ريوت المباشرة…',
+  'Lost the bridge': 'البرديج فصل',
+  'Phone and PC on the same Wi-Fi? Is the bridge still running on the PC?':
+    'الموبايل والكمبيوتر على نفس الواي فاي؟ البرديج شغال على الكمبيوتر؟',
+  'CHOOSE YOUR CHAMPION CAREFULLY': 'اختار شامبيونك بحكمة',
+  'Reading champion select…': 'بقرا شاشة اختيار الشامبيون…',
+  'Your team': 'فريقك', 'Enemies': 'الأعداء',
+  'Scoreboard': 'النتيجة', 'Enemy team': 'فريق الخصم',
+  'My CS': 'فارمي', 'CS / min': 'فارم/دقيقة', 'Gold': 'فلوسي',
+  'CS diff': 'فرق الفارم', 'Level diff': 'فرق الليفل', 'Gold diff*': 'فرق الفلوس*',
+  'Kills': 'كيلز', 'Dragon': 'دراجون', 'Baron': 'بارون',
+  'Blue': 'أزرق', 'Red': 'أحمر', 'Herald': 'هيرالد', 'GONE': 'خلص',
+  'You': 'إنت', 'Them': 'هو',
+  'Enemy timers': 'تايمرات العدو', 'tap when used': 'دوس لما يستخدمها',
+  'What to do': 'اعمل إيه',
+  '* enemy gold is estimated from CS and kills': '* فلوس العدو تقديرية من الفارم والكيلز',
+  'Which lane are you in?': 'إنت في أنهي لين؟', 'Cancel': 'إلغاء', 'Close': 'قفل',
+  'PICK LANE': 'اختار لينك', 'ARAM': 'أرام', 'UP': 'فوق',
+  'no lane opponent': 'مفيش خصم في لينك', 'ready': 'جاهز',
+  'coming back': 'رجوع', 'all enemies alive': 'كل الأعداء عايشين',
+  'Tap when you see Blue taken — 4:30 to come back':
+    'دوس لما الأزرق يتاخد — بيرجع بعد 4:30',
+  'Tap when you see Red taken — 4:30 to come back':
+    'دوس لما الأحمر يتاخد — بيرجع بعد 4:30',
+  'Tap when Herald is taken — tap again to undo':
+    'دوس لما الهيرالد يتاخد — دوس تاني تتراجع',
+  'ARAM — one lane, stay with the team': 'أرام — لين واحدة، اقعد مع الفريق',
+  'Riot reports no lane here — tap to pick it once': 'ريوت مبيقولش لينك هنا — دوس واختارها مرة',
+  'Remembered from the last game with this champion — tap to change':
+    'فاكرها من آخر ماتش بالشامبيون ده — دوس تغيّرها',
+  'Your pick — Riot reports no lane here, tap to change': 'اختيارك — ريوت مبيقولش لينك هنا، دوس تغيّر',
+  'Lane: {0} — tap to change': 'اللين: {0} — دوس تغيّر',
+  'Lv {0} · {1}/{2}/{3}': 'ليفل {0} · {1}/{2}/{3}',
+  'DEAD {0}s': 'ميت {0} ثانية',
+  'Team {0}/{1}': 'فريقك {0}/{1}',
+  'no enemy {0}': 'مفيش خصم في {0}',
+  'nobody in your lane yet': 'لسه مفيش حد في لينك',
+  'pick your lane': 'اختار لينك',
+  'Riot reports no lane here': 'ريوت مبيقولش لينك هنا',
+  'one lane — stay with the team': 'لين واحدة — اقعد مع الفريق',
+  'KP {0} · Vis {1} · KDA {2}': 'مشاركة {0} · فيجن {1} · كدا {2}',
+  'Grubs {0}–{1}': 'قراب {0}–{1}', 'Herald {0}–{1}': 'هيرالد {0}–{1}',
+  'K/D/A': 'قتل/موت/مس', 'KP': 'مشاركة', 'CS': 'فارم', 'Vision': 'فيجن',
+  'Lv {0}': 'ليفل {0}', 'Gold*': 'فلوس*',
+  'Turrets {0}–{1}': 'أبراج {0}–{1}', 'Baron {0}–{1}': 'بارون {0}–{1}',
+  'none': 'مفيش', 'unknown': 'مش معروف',
+  'test data': 'بيانات تجريبية', 'champion select': 'اختيار الشامبيون',
+  'not picked yet': 'لسه مختارش',
+  'YOU': 'إنت',
+  'You: {0} ({1}) — good luck': 'إنت: {0} ({1}) — بالتوفيق',
+  'Pick fast and lock in before the timer runs out': 'اختار بسرعة وقفل قبل ما الوقت يخلص',
+  'Top': 'توب', 'Jungle': 'جنغل', 'Mid': 'ميد', 'Bot': 'بوت', 'Support': 'سابورت',
+  'nobody there yet': 'لسه مفيش حد', 'Auto': 'تلقائي',
+  'back to what Riot reports': 'رجّع للي ريوت بيقوله',
+  'let Riot fill it in': 'سيب ريوت يملاها',
+  'Nothing urgent. Farm, watch the minimap, and track their Flash.':
+    'مفيش حاجة مستعجلة. فارم، بص ع الميني ماب، وتابع الفلاش بتاعهم.',
+  'Nothing urgent. Push the wave, stay grouped, and poke from range.':
+    'مفيش حاجة مستعجلة. ادفع الويڤ، اقعدوا مع بعض، وبوك من بعيد.',
+  'VICTORY': 'فوز!', 'DEFEAT': 'خسارة', 'GAME OVER': 'اللعبة خلصت',
+  'Victory': 'كسبت!', 'Defeat': 'خسرت', 'Game over': 'اللعبة خلصت',
+  'You won the last one. Open League for the next game — this clears itself when a new one starts.':
+    'كسبت آخر ماتش. افتح ليج للماتش الجاي — الكلام ده بيتشال لوحده لما واحدة جديدة تبدأ.',
+  'You lost that one. The next game is a fresh start — open League when you are ready.':
+    'خسرت الماتش ده. اللي جاي بداية جديدة — افتح ليج لما تبقى جاهز.',
+  'The last game has finished. Open League for the next one.':
+    'آخر ماتش خلص. افتح ليج للجاي.',
+  'GOOD JOB!': 'برافو عليك!', 'FIRST BLOOD!': 'أول دم!', 'OUCH': 'أوووتش',
+  'ELIMINATED': 'اتصفّى',
+  '{0} FINISHED': '{0} خلصت',
+  '{0} IS COMING!': '{0} جاي!',
+  '{0} IS CLOSE!': '{0} قريب!',
+  'FARM BEHIND!': 'الفارم ورا!',
+  'Down {0} CS on {1}': 'متأخر {0} فارم عن {1}',
+  'Down {0} CS': 'متأخر {0} فارم',
+  'CS/min {0}': 'الفارم {0} في الدقيقة',
+  '{0} ON DRAGON!': '{0} على الدراجون!',
+  'DRAGON UP': 'الدراجون موجود!',
+  'DRAGON IN {0}s': 'الدراجون بعد {0} ثانية',
+  '{0} — big power spike, play safe.': '{0} — بوست كبير، خلي بالك.',
+  'YOU DIED': 'إنت مت!', 'TURRET DOWN': 'برجهم وقع!', 'TURRET LOST': 'برجك وقع',
+  'Their turret is gone — push the wave.': 'برجهم وقع — ادفع الويڤ.',
+  'Your turret fell — catch the wave, don\'t fight alone.':
+    'برجك وقع — خد الويڤ، متقاتلش لوحدك.',
+  'WE TOOK THE DRAKE!': 'خدنا الدراجون يلا بينا!', 'ENEMY TOOK THE DRAKE': 'العدو خد الدراجون',
+  'DRAGON SOUL!': 'خدنا روح الدراجون!', 'DRAGON LOST — SOUL': 'العدو خد الروح',
+  'Infernal Drake': 'دراجون النار', 'Ocean Drake': 'دراجون الميّة',
+  'Mountain Drake': 'دراجون الجبل', 'Cloud Drake': 'دراجون السحاب',
+  'Hextech Drake': 'دراجون الهيكستك', 'Chemtech Drake': 'دراجون الكيمتك',
+  'Elder Dragon': 'الدراجون الكبير', 'Drake': 'دراجون',
+  '{0} · {1}–{2}': '{0} · {1}–{2}',
+  'They got it. Back off and farm the next wave.': 'خدوه. ابعد وفارم الويڤ الجاية.',
+  'They have the soul. Play safe around Elder.': 'خدوا الروح. العب آمن حوالين الكبير.',
+  'DOUBLE KILL!': 'كيلين ورا بعض!', 'TRIPLE KILL!': 'تلات كيلز!',
+  'QUADRA KILL!': 'أربع كيلز!', 'PENTA KILL!': 'بنتا كيل!',
+  'Respawn in {0}s — watch the map.': 'بترجع بعد {0} ثانية — بص ع الماب.',
+  'Taken down by {0}': 'قتلك {0}', 'Killed by {0}': 'قتله {0}',
+  '{0} DIED': '{0} مات', '{0} · back in {1}s': '{0} · يرجع بعد {1} ثانية',
+  'That was clean.': 'دي كانت نضيفة.', 'Good job!': 'برافو!',
+  'Lane is yours.': 'اللين بقت ليك.', 'They had no answer.': 'معندهمش رد.',
+  'Keep it rolling.': 'كمّل كده.', 'Lovely trade.': 'تريد جامد.', 'Textbook.': 'زي الكتاب.',
+  '{0} played': 'لعبت {0}', 'Team kills {0} – {1}': 'كيلز الفريق {0} – {1}',
+  'alive': 'عايش', 'dead, {0}s': 'ميت، {0} ثانية',
+  'First kill of the game is yours.': 'أول كيل في الماتش ليك.',
+  '{0} is down. ': '{0} وقع. ', 'They went down': 'وقعوا',
+  ' — back in {0}s': ' — يرجع بعد {0} ثانية', ' · back in {0}s': ' · يرجع بعد {0} ثانية',
+  'You: {0} — good luck': 'إنت: {0} — بالتوفيق', 'ALLY': 'صاحبك',
+  'missing {0}s': 'غايب من {0} ثانية',
+  '{0} missing': 'غايبين {0}',
+  '{0} off map': 'مش ظاهرين {0}',
+  'off map': 'مش ظاهرين',
+  'not on map': 'مش على الخريطة',
+  'FULL': 'تكبير',
+  'Fill the screen with the map — tap again to go back':
+    'خلي الخريطة تاخد الشاشة كلها — دوس تاني ترجع',
+  'play safe': 'خلي بالك',
+  'jungle': 'الجانجلر',
+  'JUNGLER HAS ULT': 'الجنغلر معاه ألتي',
+  '{0} hit 6 — expect ganks': '{0} وصل 6 — الغانكات هتبدأ',
+  'Map paused': 'الخريطة متوقفة',
+  'Keep the League window in front on the PC — the map is copied from its screen.':
+    'خلي شاشة اللعبة قدام على الكمبيوتر — الخريطة بتتصور من شاشته.',
+  'Check for updates': 'شوف فيه تحديث جديد',
+  'Update available — tap to get it': 'فيه تحديث جديد — دوس تحمّله',
+  'Downloading update…': 'بيحمّل التحديث…',
+  'UPDATE READY': 'التحديث جاهز',
+  'UPDATE AVAILABLE': 'فيه تحديث جديد',
+  'UP TO DATE': 'إنت على آخر إصدار',
+  'UPDATE FAILED': 'التحديث فشل',
+  'You have the latest version (v{0})': 'عندك آخر إصدار (v{0})',
+  'v{0} is out — tap the update icon again to get it': 'إصدار v{0} نزل — دوس على أيقونة التحديث تاني تحمّله',
+  'Installer opened on the PC — click Next, Next, Finish': 'المنصّب فتح على الكمبيوتر — دوس Next وبعدين Next وبعدين Finish',
+  'Could not reach GitHub — check the PC’s internet': 'مش عارف يوصل لجيت هاب — اتأكد من نت الكمبيوتر'
+};
+let lang = localStorage.getItem('riftLang') === 'ar' ? 'ar' : 'en';
+const isAr = () => lang === 'ar';
+function t(key, ...a){
+  let s = (isAr() && AR[key] != null) ? AR[key] : key;
+  if (a.length) s = s.replace(/\{(\d+)\}/g, (m, i) => (a[i] != null ? a[i] : ''));
+  return s;
+}
+const LANE_AR = {TOP: 'توب', JUNGLE: 'جنغل', MIDDLE: 'ميد', BOTTOM: 'بوت', UTILITY: 'سابورت', SUPPORT: 'سابورت'};
+function laneTag(lane){
+  const k = String(lane || '').toUpperCase();
+  return isAr() ? (LANE_AR[k] || LANE_TAG[k] || lane) : (LANE_TAG[k] || lane);
+}
+
+/* -------------------------------------------------------------------- sound
+   Synthesised with WebAudio: nothing to download, works offline. Phones block
+   audio until one tap, so the header button doubles as the unlock. */
+let actx = null;
+let soundOn = localStorage.getItem('riftSound') !== '0';
+const MASTER = 0.2;
+
+function ensureAudio(){
+  if (!actx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC(); } catch (e){ return null; }
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+function tone(freq, when, dur, type, gain){
+  if (!soundOn) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + (when || 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.03);
+}
+
+const sfx = {
+  click:   () => tone(1320, 0, 0.05, 'square', 0.45),
+  warn:    () => tone(760, 0, 0.15, 'triangle', 0.9),                 // 60s
+  soon:    () => { tone(880, 0, 0.12); tone(880, 0.17, 0.12); },      // 30s
+  imminent:() => [0, 0.13, 0.26].forEach(d => tone(1040, d, 0.1, 'square', 0.65)), // 10s
+  up:      () => [523.25, 659.25, 880].forEach((f, i) => tone(f, i * 0.12, 0.17, 'triangle', 1)),
+  flashBack: () => { tone(780, 0, 0.13); tone(520, 0.14, 0.24); },
+  gank:    () => { tone(540, 0, 0.12, 'sawtooth', 0.55); tone(400, 0.15, 0.2, 'sawtooth', 0.55); },
+  kill: (n) => {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    const k = Math.max(1, Math.min(5, n || 1));
+    for (let i = 0; i <= k && i < notes.length; i++) tone(notes[i], i * 0.085, 0.2, 'triangle', 1);
+    if (k >= 2) tone(1568, 0.52, 0.4, 'square', 0.5);
+    if (k >= 4) tone(2093, 0.72, 0.5, 'square', 0.35);
+  },
+  death: () => {
+    tone(392, 0, 0.24, 'sawtooth', 0.5);
+    tone(311, 0.2, 0.3, 'sawtooth', 0.5);
+    tone(233, 0.46, 0.6, 'sawtooth', 0.45);
+  },
+  item: () => {
+    tone(587.33, 0, 0.14, 'triangle', 0.9);
+    tone(440, 0.16, 0.2, 'triangle', 0.9);
+    tone(587.33, 0.4, 0.18, 'triangle', 0.75);
+  },
+  victory: () => {
+    [[523.25, 0, 0.3], [659.25, 0.15, 0.3], [783.99, 0.3, 0.34], [1046.5, 0.46, 0.5]]
+      .forEach(([f, w, d]) => tone(f, w, d, 'triangle', 1));
+    tone(1318.5, 0.64, 0.8, 'square', 0.35);
+    tone(783.99, 0.64, 1.05, 'triangle', 0.5);
+  }
+};
+
+const sndBtn = $('snd');
+function paintSnd(){
+  sndBtn.textContent = t(soundOn ? 'SND ON' : 'SND OFF');
+  sndBtn.classList.toggle('on', soundOn);
+}
+/* Android's WebView cannot speak, but the APK hands the page the tablet's own
+   TTS engine as window.RiftTTS; speech rides the same SND switch as the tones.
+   Lines with a bundled recording play that instead, so devices with no TTS
+   engine (e.g. Huawei tablets) still talk; RiftTTS stays as the fallback. */
+const TTS = window.RiftTTS || null;
+const voice = {q: [], seq: 0, els: []};
+function stopVoice(){
+  voice.seq++;
+  voice.q = [];
+  for (const el of voice.els){ try { el.onended = el.onerror = null; el.pause(); } catch (e) {} }
+  voice.els = [];
+}
+function playVoice(clips){
+  stopVoice();
+  if (!clips || !clips.length) return false;
+  const my = voice.seq;
+  const q = clips.slice();
+  let cur = null;
+  const warm = () => {
+    if (!q.length) return null;
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = q.shift();
+    voice.els.push(el);
+    return el;
+  };
+  let nextEl = warm();
+  const step = () => {
+    if (my !== voice.seq || !nextEl) return;
+    if (cur){ try { cur.pause(); } catch (e) {} cur.onended = cur.onerror = null; }
+    cur = nextEl;
+    nextEl = warm();
+    let moved = false;
+    const go = () => {
+      if (moved) return;
+      moved = true;
+      cur.onended = cur.onerror = null;
+      if (my === voice.seq) step();
+    };
+    cur.onended = go;
+    cur.onerror = go;
+    const p = cur.play();
+    if (p && p.catch) p.catch(go);
+  };
+  step();
+  return true;
+}
+function speak(en, ar, clips){
+  if (!soundOn) return;
+  if (clips && clips.length && playVoice(clips)) return;
+  if (!TTS || !TTS.speak) return;
+  const line = isAr() ? ar : en;
+  if (line) try { TTS.speak(line); } catch (e) {}
+}
+function ttsLang(){
+  if (TTS && TTS.lang) try { TTS.lang(lang); } catch (e) {}
+}
+sndBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('riftSound', soundOn ? '1' : '0');
+  paintSnd();
+  ttsLang();
+  if (!soundOn) stopVoice();
+  if (soundOn){ ensureAudio(); sfx.up(); }
+});
+paintSnd();
+ttsLang();
+
+/* language switch: static labels now, everything else on the next render */
+function applyLangUI(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = isAr() ? 'rtl' : 'ltr';
+  $('langBtn').textContent = isAr() ? 'EN' : 'ع';
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = t(n.dataset.t); });
+  document.querySelectorAll('[data-tip]').forEach(n => { n.title = t(n.dataset.tip); });
+  paintSnd();
+  paintUpd();
+  if (lastState) render(lastState);
+}
+$('langBtn').addEventListener('click', () => {
+  lang = isAr() ? 'en' : 'ar';
+  localStorage.setItem('riftLang', lang);
+  sfx.click();
+  applyLangUI();
+  ttsLang();
+});
+
+/* Each objective only pings when the timer crosses a mark, never on load. */
+const objWatch = {
+  dragon: { prev: null, done: new Set() },
+  baron:  { prev: null, done: new Set() },
+  herald: { prev: null, done: new Set() }
+};
+
+function announceObj(slot, data){
+  const w = objWatch[slot];
+  if (!data){ w.prev = null; return; }
+  const t = Math.max(0, Math.round(data.next_in));
+  const up = !!data.up && t === 0;
+  const prev = w.prev;
+
+  if (prev == null || t > prev + 90) w.done = new Set();
+
+  if (prev != null){
+    if (up){
+      if (!w.done.has('up')){ w.done.add('up'); sfx.up(); }
+    } else {
+      if (prev > 60 && t <= 60 && !w.done.has(60)){ w.done.add(60); sfx.warn(); }
+      if (prev > 30 && t <= 30 && !w.done.has(30)){ w.done.add(30); sfx.soon(); }
+      if (prev > 10 && t <= 10 && !w.done.has(10)){ w.done.add(10); sfx.imminent(); }
+    }
+  }
+  w.prev = t;
+}
+
+/* ---- objective card: colour + blink speed follow the clock ---------------- */
+function renderObj(slot, node, data){
+  if (!data){ node.classList.add('hide'); return; }
+  node.classList.remove('hide');
+
+  const b = node.querySelector('b');
+  const secs = Math.max(0, Math.round(data.next_in));
+  const up = !!data.up && secs === 0;
+
+  b.classList.remove('warn', 'hot', 'crit', 'urgent');
+  b.style.animationDuration = '';
+  node.classList.toggle('crit', up || secs <= 20);
+
+  if (up){
+    b.textContent = t('UP');
+    b.classList.add('crit', 'urgent');
+    b.style.animationDuration = '0.4s';
+  } else {
+    b.textContent = mmss(secs);
+    if (secs <= 120){
+      b.classList.add(secs <= 20 ? 'crit' : secs <= 60 ? 'hot' : 'warn', 'urgent');
+      // 2.2s pulse at two minutes, tightening to 0.4s as it hits zero
+      b.style.animationDuration = Math.max(0.4, Math.min(2.2, (secs / 120) * 2.2)).toFixed(2) + 's';
+    }
+  }
+  announceObj(slot, data);
+}
+
+/* ---- Rift Herald: 15:00 spawn, once per game. Events mark it down; the
+   card is also tappable so it can be marked (or un-marked) by hand. -------- */
+function renderHerald(node, data){
+  if (!data){ node.classList.add('hide'); return; }
+  node.classList.remove('hide');
+  const b = node.querySelector('b');
+  const done = !!data.taken || !!data.expired;
+  node.classList.toggle('done', done);
+  if (done){
+    b.classList.remove('warn', 'hot', 'crit', 'urgent');
+    b.style.animationDuration = '';
+    b.textContent = t('GONE');
+    node.classList.remove('crit');
+    objWatch.herald.prev = null;
+    return;
+  }
+  renderObj('herald', node, data);
+}
+
+function tapHerald(){
+  const node = $('objHerald');
+  node.classList.remove('ping');
+  void node.offsetWidth;
+  node.classList.add('ping');
+  if (navigator.vibrate) navigator.vibrate(10);
+  fetch('/herald', {cache: 'no-store'}).catch(() => {});
+}
+
+$('objHerald').addEventListener('click', tapHerald);
+$('objHerald').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tapHerald(); }
+});
+
+/* ---- blue / red camps: Riot's API has no camp data, so a tap starts the
+   clock (4:30 back after 26.1) and the card chimes once when it is up again --- */
+const buffWatch = {blue: null, red: null};
+const buffDone = {blue: false, red: false};
+
+function renderBuff(slot, node, data){
+  if (!data){ node.classList.add('hide'); return; }
+  node.classList.remove('hide');
+
+  const b = node.querySelector('b');
+  const secs = Math.max(0, Math.round(data.next_in));
+  const up = !!data.up;
+
+  b.classList.remove('warn', 'hot', 'crit', 'urgent');
+  b.style.animationDuration = '';
+  node.classList.toggle('crit', up || secs <= 15);
+
+  if (up){
+    b.textContent = t('UP');
+    b.classList.add('crit');
+    if ((data.up_for || 0) < 25){
+      b.classList.add('urgent');
+      b.style.animationDuration = '.7s';
+    }
+  } else {
+    b.textContent = mmss(secs);
+    if (secs <= 90){
+      b.classList.add(secs <= 15 ? 'crit' : secs <= 45 ? 'hot' : 'warn');
+      b.style.animationDuration = Math.max(.5, Math.min(2.4, (secs / 90) * 2.4)).toFixed(2) + 's';
+      if (secs <= 15) b.classList.add('urgent');
+    }
+  }
+
+  const prev = buffWatch[slot];
+  if (!up) buffDone[slot] = false;
+  if (prev != null && prev > 0 && up && !buffDone[slot]){
+    buffDone[slot] = true;
+    sfx.up();
+  }
+  buffWatch[slot] = secs;
+}
+
+function tapCamp(which){
+  const node = which === 'blue' ? $('objBlue') : $('objRed');
+  node.classList.remove('ping');
+  void node.offsetWidth;
+  node.classList.add('ping');
+  if (navigator.vibrate) navigator.vibrate(10);
+  fetch('/camp?which=' + which, {cache: 'no-store'}).catch(() => {});
+}
+
+document.querySelectorAll('.obj.buf').forEach(node => {
+  const which = node.id === 'objBlue' ? 'blue' : 'red';
+  node.addEventListener('click', () => tapCamp(which));
+  node.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tapCamp(which); }
+  });
+});
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function mmss(sec){
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+function initials(name){
+  const n = String(name || '?').trim();
+  return esc(n.slice(0, 2).toUpperCase());
+}
+/* Riot's square champion portrait, cached by the bridge; initials stay as fallback.
+   A failed load used to delete the <img> for good (the bridge can 404 while it is
+   still downloading a portrait), so now it retries a few times instead. */
+function iconHTML(name){
+  if (!name) return '';
+  return '<img class="ico" alt="" data-c="' + esc(String(name)) + '" src="/champ/' +
+    encodeURIComponent(String(name)) + '.png" onerror="iconRetry(this)">';
+}
+function iconRetry(img){
+  const n = (Number(img.dataset.t) || 0) + 1;
+  if (n > 6){ img.remove(); return; }
+  img.dataset.t = n;
+  setTimeout(function(){
+    if (!img.isConnected) return;
+    img.src = '/champ/' + encodeURIComponent(img.dataset.c) + '.png?r=' + n;
+  }, 1500 * n);
+}
+function setHTML(node, html){
+  if (node.__h === html) return;
+  node.__h = html;
+  node.innerHTML = html;
+}
+function signed(v, unit){
+  const n = Math.round(v);
+  return (n > 0 ? '+' : '') + n + (unit || '');
+}
+function cls(v){
+  return v > 0 ? 'pos' : v < 0 ? 'neg' : 'even';
+}
+
+/* ---- enemy spell tracker: the opponent's real spells, tap to start a clock */
+const SPELL_CD = {flash: 300, teleport: 360, ignite: 180, heal: 240, barrier: 180,
+                  cleanse: 210, exhaust: 210, ghost: 210, smite: 15};
+let spellOwner = '';
+let spellKey = '';
+let spellUntil = {};
+let spellWasRunning = {};
+
+function spellKeyOf(name){
+  return String(name || '').toLowerCase().replace(/[^a-z]/g, '');
+}
+function saveSpells(){
+  localStorage.setItem('riftSpells', JSON.stringify({owner: spellOwner, key: spellKey, until: spellUntil}));
+}
+
+function setupSpells(op){
+  if (aramNow){
+    const dead = aramRespawns.filter(e => e.dead && e.s > 0);
+    $('spellBtns').innerHTML = dead.map(e =>
+      '<div class="spellBtn"><b>' + esc(e.c.toUpperCase()) + '</b><small>' +
+      Math.max(1, Math.round(e.s)) + 's</small></div>').join('');
+    $('spellMeta').textContent = t(dead.length ? 'coming back' : 'all enemies alive');
+    return;
+  }
+  if (!op){
+    $('spellBtns').innerHTML = '';
+    spellTick();
+    return;
+  }
+  const spells = (op.spells || []).filter(Boolean);
+  const owner = op.champion || '';
+  const key = spells.map(s => spellKeyOf(s)).join('|');
+  if (owner !== spellOwner || key !== spellKey){
+    spellOwner = owner;
+    spellKey = key;
+    spellUntil = {};
+    spellWasRunning = {};
+    saveSpells();
+  }
+  if (spells.length){
+    $('spellBtns').innerHTML = spells.map(name =>
+      '<button class="spellBtn" type="button" data-spell="' + esc(name) + '"><b>' +
+      esc(name.toUpperCase()) + '</b><small>ready</small></button>').join('');
+  } else {
+    $('spellBtns').innerHTML = '';
+  }
+  spellTick();
+}
+
+function spellTick(){
+  const now = Date.now();
+  const buttons = $('spellBtns').querySelectorAll('button[data-spell]');
+  buttons.forEach(b => {
+    const name = b.dataset.spell;
+    const until = spellUntil[name] || 0;
+    const left = until - now;
+    const small = b.querySelector('small');
+    if (left > 0){
+      b.classList.add('run');
+      b.classList.toggle('crit', left < 30000);
+      small.textContent = mmss(left / 1000);
+      spellWasRunning[name] = true;
+    } else {
+      if (spellWasRunning[name]){ delete spellWasRunning[name]; sfx.flashBack(); }
+      if (until && spellUntil[name]){ delete spellUntil[name]; saveSpells(); }
+      b.classList.remove('run', 'crit');
+      small.textContent = t('ready');
+    }
+  });
+  $('spellMeta').textContent = t(buttons.length ? 'tap when used' : 'no lane opponent');
+}
+
+$('spellBtns').addEventListener('click', e => {
+  const b = e.target.closest('button[data-spell]');
+  if (!b) return;
+  const name = b.dataset.spell;
+  const now = Date.now();
+  if (spellUntil[name] && spellUntil[name] > now){
+    delete spellUntil[name];
+  } else {
+    spellUntil[name] = now + (SPELL_CD[spellKeyOf(name)] || 300) * 1000;
+  }
+  sfx.click();
+  saveSpells();
+  spellTick();
+});
+
+try {
+  const saved = JSON.parse(localStorage.getItem('riftSpells') || '{}');
+  spellUntil = saved.until || {};
+  spellOwner = saved.owner || '';
+  spellKey = saved.key || '';
+} catch (e){}
+
+/* ------------------------------------------------- lanes (practice tool)
+   Practice Tool reports the player's position as NONE. The phone picks the
+   lane by hand and the bridge answers /state with that lane's opponent. */
+const LANES = [['TOP', 'Top'], ['JUNGLE', 'Jungle'], ['MIDDLE', 'Mid'],
+               ['BOTTOM', 'Bot'], ['UTILITY', 'Support']];
+const LANE_TAG = {TOP: 'TOP', JUNGLE: 'JG', MIDDLE: 'MID', BOTTOM: 'BOT', UTILITY: 'SUP', SUPPORT: 'SUP'};
+const DRAGON_ICON = {Fire: '🔥', Water: '💧', Earth: '⛰️', Air: '🌪️',
+                     Hextech: '⚙️', Chemtech: '☣️', Elder: '🔮'};
+let lanePick = '';
+let lastState = null;
+let enemiesFull = [];
+let aramNow = false;
+let aramRespawns = [];
+
+function openSheet(){
+  if (aramNow) return;
+  const opts = LANES.map(([pos, label]) => {
+    const inLane = enemiesFull.filter(e => e.position === pos).map(e => e.champion);
+    const who = inLane.length ? inLane.join(', ') : t('nobody there yet');
+    return '<button type="button" data-lane="' + pos + '"' +
+      (lanePick === pos ? ' class="on"' : '') + '><b>' + t(label) + '</b><small>' +
+      esc(who) + '</small></button>';
+  });
+  opts.push('<button type="button" data-lane="AUTO"><b>' + t('Auto') + '</b><small>' +
+    t(lanePick ? 'back to what Riot reports' : 'let Riot fill it in') + '</small></button>');
+  $('laneOpts').innerHTML = opts.join('');
+  $('laneSheet').classList.remove('hide');
+}
+function closeSheet(){ $('laneSheet').classList.add('hide'); }
+
+async function setLane(pos){
+  lanePick = pos || '';
+  closeSheet();
+  try {
+    await fetch('/lane?pos=' + encodeURIComponent(lanePick), {cache: 'no-store'});
+  } catch (e){}
+  lastGood = Date.now();
+  tick();
+}
+
+$('laneBtn').addEventListener('click', openSheet);
+$('opSide').addEventListener('click', openSheet);
+$('sheetClose').addEventListener('click', closeSheet);
+$('laneSheet').addEventListener('click', e => { if (e.target === $('laneSheet')) closeSheet(); });
+$('laneOpts').addEventListener('click', e => {
+  const b = e.target.closest('button[data-lane]');
+  if (!b) return;
+  sfx.click();
+  setLane(b.dataset.lane === 'AUTO' ? '' : b.dataset.lane);
+});
+
+/* ------------------------------------------------------- one teammate card
+   Tap a portrait on the KILLS row: level, K/D/A, kill share, CS, gold, vision,
+   the seven item slots with icons, both summoner spells and the keystone.
+   ‹ › walks the five without closing; the card repaints on every poll. */
+let mateOpen = null;
+
+function paintMate(){
+  if (mateOpen == null) return;
+  const team = (lastState && lastState.team) || [];
+  const c = team[mateOpen];
+  if (!c){ closeMate(); return; }
+  const dead = !!c.dead;
+  const name = c.champion || '?';
+  const lane = c.position ? laneTag(c.position) : '';
+  const sub = [c.summoner, c.level ? t('Lv {0}', c.level) : '', lane]
+    .filter(Boolean).map(esc).join(' · ');
+  const out = dead
+    ? ' · <span class="out">' + esc(t('DEAD {0}s', Math.max(0, Math.ceil(c.respawn || 0)))) + '</span>'
+    : '';
+  setHTML($('mateAvBox'), '<span class="mateAv' + (dead ? ' dead' : '') +
+    (c.is_me ? ' me' : '') + '">' + initials(name) + iconHTML(name) + '</span>');
+  $('mateName').textContent = name + (c.is_me ? ' (' + t('YOU') + ')' : '');
+  setHTML($('mateSub'), sub + out);
+  setHTML($('mateCells'), [
+    [t('K/D/A'), (c.kills || 0) + '/' + (c.deaths || 0) + '/' + (c.assists || 0)],
+    [t('KP'), (c.kp || 0) + '%'],
+    [t('CS'), String(c.cs || 0)],
+    [t('CS / min'), (c.cs_per_min || 0).toFixed(1)],
+    [t(c.gold_estimated ? 'Gold*' : 'Gold'), Math.round((c.gold || 0) / 100) / 10 + 'k'],
+    [t('Vision'), String(c.vision || 0)]
+  ].map(([label, val]) => '<div class="mcell"><b>' + esc(val) + '</b><span>' +
+    esc(label) + '</span></div>').join(''));
+  const slots = ((c.item_slots && c.item_slots.length ? c.item_slots
+                  : (c.items || []).map(n => ({id: 0, name: n})))).slice(0, 7);
+  while (slots.length < 7) slots.push({id: 0, name: ''});
+  setHTML($('mateItems'), slots.map(it => it.id
+    ? '<div class="mslot" title="' + esc(it.name) + '"><img alt="" loading="lazy" src="/item/' +
+      it.id + '.png" onerror="this.remove()"></div>'
+    : '<div class="mslot empty"></div>').join(''));
+  setHTML($('mateSpells'), [...(c.spells || []), c.keystone ? '◆ ' + c.keystone : '']
+    .filter(Boolean).map(s => '<span class="mscell">' + esc(s) + '</span>').join(''));
+}
+
+function openMate(i){
+  if (!lastState || !(lastState.team || [])[i]) return;
+  mateOpen = i;
+  $('mateSheet').classList.remove('hide');
+  paintMate();
+  sfx.click();
+}
+function closeMate(){
+  mateOpen = null;
+  $('mateSheet').classList.add('hide');
+}
+function stepMate(d){
+  const n = ((lastState && lastState.team) || []).length;
+  if (!n) return closeMate();
+  mateOpen = (mateOpen + d + n) % n;
+  paintMate();
+  sfx.click();
+}
+
+$('roster').addEventListener('click', e => {
+  const chip = e.target.closest('.mate[data-i]');
+  if (chip) openMate(Number(chip.dataset.i));
+});
+$('mateClose').addEventListener('click', closeMate);
+$('matePrev').addEventListener('click', () => stepMate(-1));
+$('mateNext').addEventListener('click', () => stepMate(1));
+
+/* ---- full scoreboard: both teams, K/D/A, CS and all seven items ---- */
+let boardOpen = false, boardTipTimer = 0;
+
+function bRow(c){
+  const dead = !!c.dead;
+  const slots = ((c.item_slots && c.item_slots.length) ? c.item_slots
+                 : (c.items || []).map(n => ({id: 0, name: n}))).slice(0, 7);
+  while (slots.length < 7) slots.push({id: 0, name: ''});
+  const items = slots.map(it => it.id
+    ? '<div class="bitem" data-name="' + esc(it.name) + '"><img alt="" src="/item/' +
+      it.id + '.png" onerror="this.remove()"></div>'
+    : '<div class="bitem empty"></div>').join('');
+  return '<div class="brow' + (c.is_me ? ' me' : '') + (dead ? ' dead' : '') + '">' +
+    '<span class="bav">' + esc(initials(c.champion)) + iconHTML(c.champion) +
+      (c.level ? '<span class="blvl">' + c.level + '</span>' : '') + '</span>' +
+    '<span class="bname">' + esc(c.champion) +
+      (c.is_me ? '<span class="byou">' + t('YOU') + '</span>' : '') + '</span>' +
+    (dead ? '<span class="bdead">' + Math.max(0, Math.ceil(c.respawn || 0)) + 's</span>' : '') +
+    '<span class="bkda"><b>' + (c.kills || 0) + '/' + (c.deaths || 0) + '/' + (c.assists || 0) +
+      '</b><span>' + t('K/D/A') + '</span></span>' +
+    '<span class="bcs"><b>' + (c.cs || 0) + '</b><span>' + t('CS') + '</span></span>' +
+    '<span class="bgold"><b>' + (Math.round((c.gold || 0) / 100) / 10) + 'k</b><span>' +
+      t(c.gold_estimated ? 'Gold*' : 'Gold') + '</span></span>' +
+    '<span class="bitems">' + items + '</span>' +
+  '</div>';
+}
+
+function paintBoard(){
+  const s = lastState;
+  if (!s) return;
+  const team = s.team || [], foes = s.enemies_full || [];
+  const us = (s.score && s.score.us) || 0, them = (s.score && s.score.them) || 0;
+  $('bUs').textContent = us;
+  $('bThem').textContent = them;
+  $('bUs').className = us > them ? 'up' : us < them ? 'dn' : '';
+  $('bThem').className = them > us ? 'up' : them < us ? 'dn' : '';
+  setHTML($('bTeam'), team.map(bRow).join(''));
+  setHTML($('bFoes'), foes.map(bRow).join(''));
+  $('bTeamTag').textContent = team.filter(c => !c.dead).length + '/' + team.length;
+  $('bFoeTag').textContent = foes.filter(c => !c.dead).length + '/' + foes.length;
+}
+
+function openBoard(){
+  if (!lastState || lastState.status !== 'in_game') return;
+  if (mateOpen != null) closeMate();
+  boardOpen = true;
+  $('boardSheet').classList.remove('hide');
+  paintBoard();
+  sfx.click();
+}
+function closeBoard(){
+  boardOpen = false;
+  $('boardSheet').classList.add('hide');
+  $('boardTip').classList.add('hide');
+}
+/* gank watch: Riot shares no positions, so a warning comes from who goes quiet
+   and from their jungler unlocking the ult. */
+let gankKey = '', gankLine = '', spikeBase = null, spikeShown = 0;
+function missAv(m){
+  return '<img class="gav" alt="" src="/champ/' + encodeURIComponent(m.champion) +
+    '.png" onerror="this.remove()">';
+}
+function renderGank(s){
+  const el = $('gank');
+  const g = (s && s.gank) || null;
+  const mw = (s && s.mapwatch) || {};
+  const onMap = (mw.missing || []).map(x => ({champion: x.champion, role: x.role || 'lane',
+    seconds: x.seconds, map: true}));
+  const missing = onMap.concat(((g && g.missing) || [])
+    .filter(x => !onMap.some(y => y.champion === x.champion)));
+  // in a real game half the enemy team sits in fog most of the time, so only
+  // your lane opponent and their jungler get the loud banner; the rest ride
+  // along in the same line, muted and silent
+  const loud = missing.filter(x => x.role === 'lane' || x.role === 'jungler');
+  const quiet = missing.filter(x => loud.indexOf(x) < 0);
+  const shown = loud.length ? loud : quiet;
+  const m = shown[0];
+  if (!m){
+    el.classList.add('hide');
+    el.classList.remove('quiet');
+    document.body.classList.remove('gankw');
+    gankKey = '';
+  } else {
+    const key = shown.map(x => x.champion).join(',') + '|' +
+      (loud.length ? 'L' : 'Q') + '|' + missing.length;
+    if (key !== gankKey){
+      gankKey = key;
+      gankLine = '';
+      if (loud.length){
+        sfx.gank();
+        gankLine = loud.length > 1
+          ? sayLine('missingMany', {n: loud.length})
+          : sayLine('missingOne', {champ: m.champion});
+      }
+    }
+    el.classList.toggle('quiet', !loud.length);
+    const extra = loud.length && quiet.length
+      ? ' · +' + quiet.length + ' ' + t('off map') : '';
+    if (shown.length > 1){
+      const names = shown.slice(0, 3).map(x => x.champion).join(', ');
+      const more = shown.length > 3 ? ' +' + (shown.length - 3) : '';
+      el.innerHTML = shown.slice(0, 3).map(missAv).join('') +
+        '<b>' + esc(loud.length ? t('{0} missing', shown.length)
+                                : t('{0} off map', shown.length)) +
+        '</b> · ' + esc(names + more) +
+        (missing.every(x => x.map) ? ' · ' + t('not on map') : '') +
+        extra + (loud.length ? ' — ' + esc(gankLine) : '');
+    } else {
+      el.innerHTML = missAv(m) + '<b>' + esc(m.champion) + '</b> ' +
+        t('missing {0}s', m.seconds) + (m.role === 'jungler' ? ' · ' + t('jungle') : '') +
+        (m.map ? ' · ' + t('not on map') : '') + extra +
+        (loud.length ? ' — ' + esc(gankLine) : '');
+    }
+    el.classList.remove('hide');
+    document.body.classList.add('gankw');
+    document.documentElement.style.setProperty('--gh', el.offsetHeight + 'px');
+  }
+  if (!g) return;
+  const sp = g.spike;
+  if (spikeBase === null){ spikeBase = sp ? sp.id : 0; return; }
+  if (sp && sp.id !== spikeBase && sp.id !== spikeShown){
+    spikeShown = sp.id;
+    sfx.imminent();
+    const line = sayLine('junglerUlt', {champ: sp.champion});
+    showParty('warn', '⚠️', t('JUNGLER HAS ULT'),
+              t('{0} hit 6 — expect ganks', sp.champion) + ' — ' + line, 3600, sp.champion);
+  }
+}
+
+function showItemName(name){
+  if (!name) return;
+  const n = $('boardTip');
+  n.textContent = name;
+  n.classList.remove('hide');
+  clearTimeout(boardTipTimer);
+  boardTipTimer = setTimeout(() => n.classList.add('hide'), 2200);
+}
+
+$('boardBtn').addEventListener('click', openBoard);
+$('boardClose').addEventListener('click', closeBoard);
+$('boardSheet').addEventListener('click', e => {
+  const it = e.target.closest('.bitem[data-name]');
+  if (it) showItemName(it.dataset.name);
+});
+
+/* swipe left opens the scoreboard, swipe right goes back */
+let swMute = false;
+function swipeBlocked(){
+  if (!finish.classList.contains('hide')) return true;
+  if (party.classList.contains('show')) return true;
+  return !!document.querySelector('.sheet:not(.hide):not(#boardSheet):not(#mateSheet)');
+}
+function swipeAct(dx){
+  swMute = true;
+  setTimeout(() => { swMute = false; }, 400);
+  if (boardOpen){ closeBoard(); return; }
+  if (mateOpen != null){ if (dx > 0) closeMate(); return; }
+  if (swipeBlocked()) return;
+  if (dx < 0) openBoard();
+}
+function swipeOk(dx, dy){
+  const min = Math.max(40, Math.min(80, innerWidth * 0.12));
+  return Math.abs(dx) >= min && Math.abs(dx) >= Math.abs(dy) * 1.3;
+}
+let tStart = null, mStart = null;
+document.addEventListener('touchstart', e => {
+  tStart = e.touches.length === 1
+    ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), id: e.touches[0].identifier }
+    : null;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!tStart || e.touches.length !== 1) return;
+  const dx = e.touches[0].clientX - tStart.x, dy = e.touches[0].clientY - tStart.y;
+  if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchcancel', () => { tStart = null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const st = tStart;
+  tStart = null;
+  const t = e.changedTouches && e.changedTouches[0];
+  if (!st || !t || t.identifier !== st.id) return;
+  if (Date.now() - st.t > 900) return;
+  const dx = t.clientX - st.x, dy = t.clientY - st.y;
+  if (!swipeOk(dx, dy)) return;
+  e.preventDefault();
+  swipeAct(dx);
+}, { passive: false });
+document.addEventListener('mousedown', e => {
+  mStart = e.button === 0 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+});
+document.addEventListener('mouseup', e => {
+  const st = mStart;
+  mStart = null;
+  if (!st || Date.now() - st.t > 900) return;
+  const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  if (!swipeOk(dx, dy)) return;
+  swipeAct(dx);
+});
+document.addEventListener('click', e => {
+  if (swMute) e.stopPropagation();
+}, true);
+$('mateSheet').addEventListener('click', e => { if (e.target === $('mateSheet')) closeMate(); });
+
+/* --------------------------------------------------- fun: kills & deaths */
+const party = $('party');
+const MULTI = {2: 'DOUBLE KILL!', 3: 'TRIPLE KILL!', 4: 'QUADRA KILL!', 5: 'PENTA KILL!'};
+// [American English, Egyptian Arabic] — one-liners said aloud and shown under the popup.
+// {champ} / {n} / {item} are filled in at the moment the line is picked.
+const SAY = {
+  kill: [
+    ['Boom! Sit down!', 'بوم! اقعد مكانك!'],
+    ['Delete him! He was in my way.', 'امسحه! كان واقف في طريقي.'],
+    ['Too easy! Pick on someone your own size.', 'سهلة أوي! العب مع حد على قدك!'],
+    ['He came, he saw, he died.', 'جه، شاف، مات!'],
+    ['Get that trash out of my lane!', 'شيل الزبالة دي من الـ lane بتاعي!'],
+    ['He thought he could fight me. Cute.', 'فاكر نفسه يقدر يتخانق معايا. يا حبيبي!'],
+    ['One tap and he is back in the lobby.', 'خبطة واحدة ورجع اللوبي!'],
+    ['Was he playing with his feet?!', 'ده كان بيلعب برجليه ولا إيه؟!'],
+    ['Thanks for the free gold, buddy!', 'شكرًا على الفلوس يا عم!']
+  ],
+  double: [
+    ['Double kill! Who is next?!', 'دبل كيل! مين اللي بعده؟!'],
+    ['Two in a row! Somebody stop me!', 'اتنين ورا بعض! حد يوقفني بقى!'],
+    ['Double kill! They are feeding me like I am starving!', 'دبل كيل! بياكلوني كده كأني صايم من أسبوع!'],
+    ['Two down! Send the third, I am still hungry!', 'اتنين وقعوا! ابعت التالت، لسه جعان!'],
+    ['Double kill! Buy one, get one free!', 'دبل كيل! اتنين بواحد!']
+  ],
+  triple: [
+    ['Triple kill! This is a massacre!', 'تريبل كيل! دي مدبحة!'],
+    ['Three down! Somebody call an ambulance!', 'تلاتة وقعوا! حد ينده الإسعاف!'],
+    ['Triple kill! I am not even trying!', 'تريبل كيل! وأنا مش حتى بتعبان!'],
+    ['Three in a row! Just surrender already!', 'تلاتة ورا بعض! استسلموا بقى!'],
+    ['Triple kill! Is that all you got?!', 'تريبل كيل! ده كل اللي عندكم؟!']
+  ],
+  quadra: [
+    ['Quadra kill! One left, where is he hiding?!', 'كوادرا كيل! فاضل واحد، مستخبي فين؟!'],
+    ['Four down! I am hunting the last one!', 'أربعة وقعوا! بدور على آخر واحد!'],
+    ['Quadra kill! This game is mine now!', 'كوادرا كيل! اللعبة بقت بتاعتي!'],
+    ['Four in a row! Somebody hand me the penta!', 'أربعة ورا بعض! ادوني البنتا بقى!'],
+    ['Quadra kill! Running out of enemies!', 'كوادرا كيل! الأعدا خلصوا تقريبًا!']
+  ],
+  penta: [
+    ['Penta kill! Call the police, I just killed everyone!', 'بنتا كيل! اتصلوا بالبوليس، أنا قتلتهم كلهم!'],
+    ['Penta kill! Somebody frame this moment!', 'بنتا كيل! حد يعلّق الصورة في الصالة!'],
+    ['Penta kill! I am the main character now!', 'بنتا كيل! أنا بقيت بطل اللعبة!'],
+    ['Penta kill! GG, go next!', 'بنتا كيل! جيم جيم، الجايه!'],
+    ['Penta kill! Put my name in the history books!', 'بنتا كيل! اكتبوا اسمي في كتب التاريخ!']
+  ],
+  firstBlood: [
+    ['First blood! Welcome to the game!', 'فيرست بلود! أهلاً بيك في الجيم!'],
+    ['First blood! He never even saw me!', 'فيرست بلود! ولا شافني أصلًا!'],
+    ['First blood! I came here to hurt feelings!', 'فيرست بلود! جاي أزعل حد النهاردة!'],
+    ['First blood! That was just a warning!', 'فيرست بلود! دي كانت إنذار!'],
+    ['First blood! Sit down before it gets worse!', 'فيرست بلود! اقعد مكانك بدل ما الموضوع يكبر!']
+  ],
+  enemyDown: [
+    ['He dropped dead. Free gift!', 'مات لوحده! هدية من السما!'],
+    ['Somebody else killed him. I still take the credit!', 'حد تاني قتله! وأنا اللي واخد الكريديت!'],
+    ['He is gone! Who finished him?!', 'وقع! مين اللي خلّص عليه؟!'],
+    ['Down goes the enemy! One less problem!', 'العدو وقع! مشكلة أقل!'],
+    ['He died of natural causes!', 'مات طبيعي! أسباب طبيعية!']
+  ],
+  death: [
+    ['You died. Blame the ping, not you!', 'متت! العيب في البينج مش فيك!'],
+    ['You died! He caught you lacking!', 'متت! خدك على غفلة!'],
+    ['You died. That was a free sample for them!', 'متت! دي كانت عينة مجانية ليهم!'],
+    ['You died! At least you died with style!', 'متت! على الأقل مت في شياكة!'],
+    ['You died. Enjoy the gray screen!', 'متت! استمتع بالشاشة الرمادية بقى!'],
+    ['Back to the fountain! Walk of shame!', 'يلا على الفاونتن! مشية العار!'],
+    ['You died! The ping was 999, right?', 'متت! البينج كان ٩٩٩ صح؟'],
+    ['You died! Do not worry, he will pay for that!', 'متت! متقلقش، هياخد على قفاه!']
+  ],
+  allyDown: [
+    ['Your boy is down. Stay safe!', 'صاحبك مات! اقعد تحت البرج بقى!'],
+    ['Ally down! Somebody check on him!', 'صاحبك مات! حد يطمن عليه!'],
+    ['Your teammate just fed him. Play careful!', 'صاحبك أكلّه لقمه! العب بحرص!'],
+    ['Ally down! Looks like you are next in line!', 'صاحبك مات! شكلك إنت اللي بعده!'],
+    ['Another one bites the dust!', 'واحد تاني أكل التراب!']
+  ],
+  turretDown: [
+    ['Turret down! Open the gates!', 'البرج وقع! افتحوا الطريق!'],
+    ['Their turret is gone. Free real estate!', 'برجهم وقع! الجيم بقى مفتوح!'],
+    ['Turret down! Push like you stole something!', 'البرج وقع! اغزو زي ما تكون سارق!'],
+    ['Turret down! Let us go break the next one!', 'البرج وقع! يلا نكسر اللي بعده!'],
+    ['Enemy turret demolished! Move it!', 'برجهم اتهد! اتحركوا!']
+  ],
+  turretLost: [
+    ['We lost a turret! Who was sleeping?!', 'برجنا ضاع! مين كان نايم؟!'],
+    ['Turret lost! They are pushing. Wake up!', 'البرج ضاع! هما داخلين. اصحوا بقى!'],
+    ['Our turret fell. Blame the jungler!', 'برجنا وقع! العيب على الجنغلر!'],
+    ['Turret lost! Catch the wave before they take more!', 'البرج ضاع! لمّ الـ wave قبل ما ياخدوا أكتر!'],
+    ['That turret was abandoned! Play safe!', 'البرج ده كان متروك! العب بحرص!']
+  ],
+  dragonOurs: [
+    ['Dragon is ours! Drink it up!', 'الدراجون بتاعنا! اشربه بالهنا!'],
+    ['We took the drake! Free stats, baby!', 'خدنا الدراجون! ستاتس ببلاش يا معلم!'],
+    ['Dragon secured! Their jungle is ours now!', 'الدراجون في الجيب! الجل بتاعهم بقى بتاعنا!'],
+    ['Drake down! That is how you do it!', 'الدراجون وقع! كده الشغل!'],
+    ['We got the dragon! They are crying right now!', 'خدنا الدراجون! عيطوا في الشات!']
+  ],
+  dragonSoul: [
+    ['Dragon soul! We are unstoppable now!', 'دراجون سول! مفيش حد يوقفنا دلوقتي!'],
+    ['Soul secured! Say goodbye to the enemy team!', 'السول في الجيب! سلّموا على الخصوم!'],
+    ['Dragon soul! Checkmate, losers!', 'دراجون سول! كش ملك يا خسرانين!'],
+    ['We got the soul! Go end the game!', 'خدنا السول! يلا اخلصوا الجيم!'],
+    ['Dragon soul! Somebody call their coach!', 'دراجون سول! حد يكلم المدرب بتاعهم!']
+  ],
+  dragonThem: [
+    ['They took the dragon. Unlucky!', 'الخصم خد الدراجون! حظك كده!'],
+    ['Enemy took the drake. Back off for a second!', 'خدوا الدراجون! ارجع ورا شوية!'],
+    ['They got the dragon. Do not fight, just farm!', 'خدوا الدراجون! متخانقش، فارم!'],
+    ['Dragon lost! Relax, it is not the end!', 'الدراجون ضاع! اهدى يا رجل مش نهاية العالم!'],
+    ['They sniffed out the dragon. Play safe!', 'شمّوا ريحة الدراجون! خد بالك!']
+  ],
+  missingOne: [
+    ['{champ} is off the map. Head on a swivel!', '{champ} مختفي! خد بالك لنفسك يا نجم!'],
+    ['{champ} disappeared. He is cooking something!', '{champ} غاب! أكيد بيطبخ حاجة!'],
+    ['Where is {champ}? Do not get caught!', '{champ} راح فين؟ متتخدش على غفلة!'],
+    ['{champ} went missing. Hug your turret!', '{champ} مختفي! اقعد تحت البرج!'],
+    ['Missing: {champ}. Keep your eyes open!', '{champ} غايب! افتح عينك!']
+  ],
+  missingMany: [
+    ['{n} enemies missing. Where did they go?!', '{n} غايبين! رايحين فين دول كده؟!'],
+    ['{n} missing! It is a party in your lane!', '{n} غايبين! شكلهم عاملين حفلة في اللاين بتاعك!'],
+    ['{n} off the map. Play like you are scared!', '{n} مش على الخريطة! العب كأنك خايف!'],
+    ['{n} enemies disappeared. Back up, right now!', '{n} غايبين! ارجع ورا حالًا!'],
+    ['Careful, {n} enemies are hiding!', 'خد بالك، {n} مستخبيين!']
+  ],
+  junglerUlt: [
+    ['Jungler hit 6 and has ult! Hug your turret!', 'الجنغلر معاه ألتي! اقعد تحت البرج يا روحي!'],
+    ['{champ} has ult. Do not feed him!', '{champ} معاه ألتي! متأكلهوش!'],
+    ['Jungler ult is up. He is coming for you!', 'الجنغلر معاه ألتي وجاي على وراك!'],
+    ['Careful, {champ} can press R now!', 'خد بالك، {champ} بقى يقدر يضغط R!'],
+    ['Ult is up on the jungler. Play like a coward!', 'الجنغلر معاه ألتي! العب زي الخايف!']
+  ],
+  itemDone: [
+    ['{champ} finished {item}! Now that is scary. Time to behave!', '{champ} خلّص آيتم جديد! بقى يخوف، اتلم بقى!'],
+    ['{champ} completed {item}! Watch your health bar!', '{champ} جمّع آيتم جديد! خد بالك من الدم!'],
+    ['{champ} finished {item}! He hits like a truck now!', '{champ} خلّص آيتم جديد! دلوقتي بيخبط زي العربية!'],
+    ['{item} done for {champ}! Stop trading with him!', '{champ} خلّص آيتم جديد! بلاش تبديل معاه بجد!'],
+    ['{champ} got {item}. He thinks he is a hero now!', '{champ} جاب آيتم جديد! فاكر نفسه بطل!']
+  ],
+  laneIncoming: [
+    ['Heads up! {champ} is coming to your lane!', 'خد بالك! {champ} جاي على اللاين بتاعك!'],
+    ['{champ} is heading to your lane! Back off!', '{champ} جاي ناحيتك! ارجع ورا بسرعة!'],
+    ['Incoming! {champ} wants to pay you a visit!', 'واصل! {champ} جاي يزورك في اللاين!'],
+    ['Watch out! {champ} is sneaking toward your lane!', '{champ} بيتسلل ناحية اللاين بتاعك! اتلم بقى!'],
+    ['{champ} is right next to your lane! Run!', '{champ} عند اللاين بتاعك خلاص! اجري يا نجم!']
+  ],
+  laneNear: [
+    ['{champ} is right outside your lane! Watch yourself!', '{champ} واقف على باب اللاين بتاعك! خد بالك!'],
+    ['Heads up! {champ} is heading for your lane!', 'واصل! {champ} جاي ناحية اللاين بتاعك!'],
+    ['{champ} is sneaking up right next to your lane!', '{champ} بيتسلل جنب اللاين بتاعك خلاص!'],
+    ['Eyes up! {champ} is closing in on your lane!', 'افتح عينك! {champ} قرّب على اللاين بتاعك!'],
+    ['{champ} is one step away from your lane! Brace yourself!', '{champ} على بعد خطوة من اللاين بتاعك! اتلم!']
+  ],
+  farmBehind: [
+    ["You're falling behind in farm! Go grab those minions!", 'إنت ورا في الفارم! روح خد المينيونز دي كلها!'],
+    ['Your farm is crying! Stop staring and last-hit something!', 'الفارم بتاعك عيّط! بلاش تبص على الشاشة وخد لاست هيت!'],
+    ["Wake up! Those minions won't kill themselves!", 'اصحى بقى! المينيونز دي مش هتموت لوحدها!'],
+    ["You're behind on farm! Stop dancing and start hitting!", 'إنت ورا في الفارم! بلاش رقص وابدأ اضرب!'],
+    ['Farm first, fight later! Go clear that wave!', 'الفارم الأول والفايت بعدين! روح نضّف الويڤ دي!']
+  ],
+  dragonJg: [
+    ['Enemy jungler is on dragon! Go steal it or take his camps!', 'الجنغل بتاعهم على الدراجون! روح اسرقه أو خد الجل بتاعه!'],
+    ['He is doing dragon! Ping your team and get there!', 'هو بيعمل دراجون! نبّه فريقك وروحله بسرعة!'],
+    ["Jungler spotted at dragon — don't let him get it for free!", 'الجنغل اتشاف عند الدراجون — متسيبهوش ياخده ببلاش!'],
+    ['Enemy jungler is on dragon! Move or lose it!', 'الجنغل بتاعهم على الدراجون دلوقتي! اتحرك أو الدراجون راح!'],
+    ["He's sneaking dragon! Go make his day terrible!", 'بيتسلل على الدراجون! روح بوّظ يومه!']
+  ]
+};
+const sayLast = {};
+/* every line has a pre-recorded clip per language (made by tools/make_voice.py);
+   lines with names or numbers are a few clips played back to back */
+function voiceClips(pool, i, vars){
+  const tmpl = SAY[pool][i][isAr() ? 1 : 0];
+  const lg = isAr() ? 'ar' : 'en';
+  const parts = tmpl.split(/\{[a-z]+\}/);
+  const tags = tmpl.match(/\{[a-z]+\}/g) || [];
+  const out = [];
+  for (let k = 0; k < parts.length; k++){
+    if (parts[k].trim()) out.push('/voice/p_' + pool.toLowerCase() + '_' + i + '_' + lg + '_' + k + '.mp3');
+    const tag = tags[k];
+    if (!tag) continue;
+    const name = tag.slice(1, -1);
+    const v = vars ? vars[name] : '';
+    if (name === 'champ' && v){
+      const slug = String(v).toLowerCase().replace(/[^a-z0-9]+/g, '');
+      if (slug) out.push('/voice/n_' + lg + '_' + slug + '.mp3');
+    } else if (name === 'n' && v !== '' && v != null){
+      out.push('/voice/c_' + lg + '_' + Number(v) + '.mp3');
+    } else if (name === 'item' && lg === 'en' && vars && vars.itemId != null){
+      if (/^\d+$/.test(String(vars.itemId))) out.push('/voice/i_en_' + vars.itemId + '.mp3');
+    }
+  }
+  return out;
+}
+function sayPick(pool, vars){
+  const arr = SAY[pool] || SAY.kill;
+  let i = Math.floor(Math.random() * arr.length);
+  if (arr.length > 1 && i === sayLast[pool]) i = (i + 1) % arr.length;
+  sayLast[pool] = i;
+  let text = arr[i][isAr() ? 1 : 0];
+  if (vars) for (const k in vars) text = text.split('{' + k + '}').join(vars[k]);
+  return {text: text, clips: voiceClips(pool, i, vars)};
+}
+function sayLine(pool, vars){
+  const p = sayPick(pool, vars);
+  speak(p.text, p.text, p.clips);
+  return p.text;
+}
+let partyTimer = 0;
+let seen = null;
+let wasDead = false;
+
+/* official drake renders, downloaded once and served by the bridge */
+const DRAKES = {FIRE: 'fire', WATER: 'water', EARTH: 'earth', AIR: 'air',
+                HEXTECH: 'hextech', CHEMTECH: 'chemtech', ELDER: 'elder'};
+const DRAKE_NAMES = {fire: 'Infernal Drake', water: 'Ocean Drake', earth: 'Mountain Drake',
+                     air: 'Cloud Drake', hextech: 'Hextech Drake', chemtech: 'Chemtech Drake',
+                     elder: 'Elder Dragon'};
+function drakeArt(type){
+  const k = DRAKES[String(type || '').toUpperCase()];
+  return k ? '/drake/' + k + '.png' : '/dragon.png';
+}
+function drakeName(type){
+  const k = DRAKES[String(type || '').toUpperCase()];
+  return t(k ? DRAKE_NAMES[k] : 'Drake');
+}
+/* the game's own turret marker, tinted by the side that owns it */
+function turretArt(side, mine){
+  const me = side === 'red' ? 'red' : 'blue';
+  const color = mine ? me : (me === 'blue' ? 'red' : 'blue');
+  return '/turret_' + color + '.png';
+}
+
+function confetti(n){
+  const colors = ['#3ddc97', '#ffc857', '#6ea8fe', '#ff5d5d', '#b07cff'];
+  for (let i = 0; i < n; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (Math.random() * 96 + 2) + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.05 + Math.random() * 0.9).toFixed(2) + 's';
+    c.style.animationDelay = (Math.random() * 0.3).toFixed(2) + 's';
+    party.appendChild(c);
+    setTimeout(() => c.remove(), 2400);
+  }
+}
+
+function showParty(kind, face, big, sub, ms, champ, img){
+  party.querySelectorAll('.confetti').forEach(c => c.remove());
+  setHTML($('partyFace'), img
+    ? '<img class="pdrag" alt="" src="' + img + '" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'/dragon.png\'}else{this.remove()}">'
+    : face + (champ ? '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>' : ''));
+  $('partyBig').textContent = big;
+  $('partyBig').className = 'pbig ' + (kind === 'death' ? 'bad'
+    : (kind === 'ally' || kind === 'warn') ? 'warn' : 'good');
+  $('partySub').textContent = sub || '';
+  party.className = 'party show ' + kind;
+  if (kind === 'kill') confetti(30);
+  clearTimeout(partyTimer);
+  partyTimer = setTimeout(() => { party.className = 'party hide ' + kind; }, ms || 2200);
+}
+
+function bump(node){
+  node.classList.remove('bump');
+  void node.offsetWidth;
+  node.classList.add('bump');
+}
+
+/* ---------------------------------------------- victory / defeat curtain */
+const finish = $('finish');
+let finKey = null;
+let finClosed = null;
+let finStop = null;
+
+function stopFinishFx(){
+  if (finStop){ finStop(); finStop = null; }
+  $('finFaces').innerHTML = '';
+}
+
+function hideFinish(){
+  if (finish.classList.contains('hide')) return;
+  stopFinishFx();
+  finish.className = 'finish hide';
+}
+
+function fireworks(cv){
+  const ctx = cv.getContext('2d');
+  const colors = ['#3ddc97', '#ffc857', '#6ea8fe', '#ff5d5d', '#b07cff', '#ffffff'];
+  const parts = [];
+  let w = 0, h = 0, raf = 0;
+  function size(){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = cv.clientWidth || window.innerWidth;
+    h = cv.clientHeight || window.innerHeight;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function burst(x, y){
+    const col = colors[(Math.random() * colors.length) | 0];
+    const n = 26 + ((Math.random() * 14) | 0);
+    for (let i = 0; i < n; i++){
+      const a = (Math.PI * 2 * i) / n + Math.random() * 0.25;
+      const sp = 1.1 + Math.random() * 2.6;
+      parts.push({x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                  life: 1, col: Math.random() < 0.25 ? '#ffffff' : col});
+    }
+  }
+  function frame(){
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (let i = parts.length - 1; i >= 0; i--){
+      const p = parts[i];
+      p.px = p.x;
+      p.py = p.y;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.975;
+      p.vy = p.vy * 0.975 + 0.035;
+      p.life -= 0.012;
+      if (p.life <= 0 || p.y > h + 20){ parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.strokeStyle = p.col;
+      ctx.lineWidth = 1.6 + p.life * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(p.px - p.vx * 3, p.py - p.vy * 3);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.fillStyle = p.col;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 0.8 + p.life * 0.9, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(frame);
+  }
+  size();
+  burst(w * 0.28, h * 0.3);
+  const timer = setInterval(() => {
+    burst(w * (0.15 + Math.random() * 0.7), h * (0.12 + Math.random() * 0.42));
+  }, 750);
+  raf = requestAnimationFrame(frame);
+  window.addEventListener('resize', size);
+  return () => {
+    cancelAnimationFrame(raf);
+    clearInterval(timer);
+    window.removeEventListener('resize', size);
+    ctx.clearRect(0, 0, w, h);
+  };
+}
+
+function sadFaces(box){
+  const faces = ['😢', '😞', '😔', '😭', '💧', '😿'];
+  let n = 0;
+  function drop(){
+    if (n++ > 80) return;
+    const f = document.createElement('div');
+    f.className = 'sadFace';
+    f.textContent = faces[(Math.random() * faces.length) | 0];
+    f.style.left = (Math.random() * 92 + 2) + '%';
+    f.style.fontSize = (18 + Math.random() * 26) + 'px';
+    f.style.animationDuration = (2.4 + Math.random() * 2.2).toFixed(2) + 's';
+    f.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's';
+    box.appendChild(f);
+    setTimeout(() => f.remove(), 6600);
+  }
+  for (let i = 0; i < 16; i++) drop();
+  const timer = setInterval(drop, 260);
+  return () => clearInterval(timer);
+}
+
+function showFinish(s){
+  const res = s.result || 'unknown';
+  const key = (s.ended_at ? 'e' + Math.round(s.ended_at) : 't' + Math.round((s.game && s.game.time) || 0)) +
+    ':' + (s.result_id != null ? s.result_id : '') + ':' + res;
+  if (finish.classList.contains('hide') && key === finClosed) return;
+  const win = res === 'win';
+  const lose = res === 'lose';
+  const me = s.me || {};
+  $('finFace').textContent = win ? '🏆' : lose ? '😢' : '🏁';
+  $('finBig').textContent = t(win ? 'VICTORY' : lose ? 'DEFEAT' : 'GAME OVER');
+  finish.className = 'finish show' + (win ? ' win' : lose ? ' lose' : ' draw');
+  $('finLine').textContent = [me.champion || t('You'),
+    (me.kills || 0) + '/' + (me.deaths || 0) + '/' + (me.assists || 0),
+    (me.cs || 0) + ' CS'].join(' · ');
+  const bits = [];
+  if (s.game && s.game.time) bits.push(t('{0} played', mmss(s.game.time)));
+  if (s.score) bits.push(t('Team kills {0} – {1}', s.score.us, s.score.them));
+  $('finSub').textContent = bits.join(' · ');
+  if (key === finKey) return;
+  finKey = key;
+  stopFinishFx();
+  if (win){
+    finStop = fireworks($('fw'));
+    sfx.victory();
+  } else if (lose){
+    finStop = sadFaces($('finFaces'));
+    sfx.death();
+  }
+}
+
+$('finClose').addEventListener('click', () => {
+  sfx.click();
+  finClosed = finKey;
+  hideFinish();
+});
+
+function renderEnded(s){
+  $('wait').classList.remove('hide');
+  $('game').classList.add('hide');
+  const win = s.result === 'win';
+  const lose = s.result === 'lose';
+  $('waitTitle').textContent = t(win ? 'Victory' : lose ? 'Defeat' : 'Game over');
+  $('waitText').textContent = win
+    ? t('You won the last one. Open League for the next game — this clears itself when a new one starts.')
+    : lose
+    ? t('You lost that one. The next game is a fresh start — open League when you are ready.')
+    : t('The last game has finished. Open League for the next one.');
+  $('diag').textContent = '';
+  showFinish(s);
+}
+
+function funEvents(s){
+  const me = s.me || {};
+  const gt = (s.game && s.game.time) || 0;
+  const killId = s.last_kill ? s.last_kill.id : null;
+  const deathId = s.last_death ? s.last_death.id : null;
+  const fbId = s.first_blood ? s.first_blood.id : null;
+  const turretId = s.last_turret ? s.last_turret.id : null;
+  const allyId = s.last_ally_death ? s.last_ally_death.id : null;
+  const enemyId = s.last_enemy_death ? s.last_enemy_death.id : null;
+  const drakeId = s.last_dragon ? s.last_dragon.id : null;
+  const itemId = s.last_enemy_item ? s.last_enemy_item.id : null;
+  const laneId = s.lane_incoming ? s.lane_incoming.id : null;
+  const nearId = s.lane_near ? s.lane_near.id : null;
+  const farmId = s.farm_behind ? s.farm_behind.id : null;
+  const dragonJgId = s.dragon_jg ? s.dragon_jg.id : null;
+
+  // first state of a game (or a restart) only sets the baseline — never celebrates
+  if (!seen || gt < seen.t - 10 || me.kills < seen.kills || me.deaths < seen.deaths){
+    seen = {t: gt, kills: me.kills, deaths: me.deaths, killId: killId, deathId: deathId,
+            fbId: fbId, turretId: turretId, allyId: allyId, enemyId: enemyId, drakeId: drakeId,
+            itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId};
+    wasDead = !!me.dead;
+    return;
+  }
+  seen.t = gt;
+  seen.kills = me.kills;
+  seen.deaths = me.deaths;
+  const fbNow = !!(s.first_blood && s.first_blood.mine && fbId !== seen.fbId);
+  let minePop = null;
+
+  if (itemId != null && itemId !== seen.itemId){
+    seen.itemId = itemId;
+    const it = s.last_enemy_item;
+    const champ = String(it.champion || '');
+    const iname = String(it.name || t('item'));
+    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>' +
+      (it.item ? '<img class="pitem" alt="" src="/item/' + encodeURIComponent(it.item) +
+        '.png" onerror="this.style.display=\'none\'">' : '');
+    const line = sayLine('itemDone', {champ, item: iname, itemId: it.item});
+    showParty('warn', face, t('{0} FINISHED', isAr() ? champ : champ.toUpperCase()),
+              iname + ' — ' + line, 3000);
+    sfx.item();
+  }
+
+  if (farmId != null && farmId !== seen.farmId){
+    seen.farmId = farmId;
+    const f = s.farm_behind;
+    const bits = [];
+    if (f.mode === 'cs' || f.mode === 'both'){
+      bits.push(f.opponent ? t('Down {0} CS on {1}', f.deficit, f.opponent) : t('Down {0} CS', f.deficit));
+    }
+    if (f.mode === 'pace' || f.mode === 'both') bits.push(t('CS/min {0}', Number(f.csm || 0).toFixed(1)));
+    const line = sayLine('farmBehind');
+    showParty('warn', '😬', t('FARM BEHIND!'),
+              (bits.length ? bits.join(' · ') + ' — ' : '') + line, 3200);
+    sfx.gank();
+  }
+
+  if (dragonJgId != null && dragonJgId !== seen.dragonJgId){
+    seen.dragonJgId = dragonJgId;
+    const dj = s.dragon_jg;
+    const champ = String(dj.champion || '');
+    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+    const line = sayLine('dragonJg');
+    const when = dj.up ? t('DRAGON UP') : t('DRAGON IN {0}s', Math.max(0, Math.round(Number(dj.next_in) || 0)));
+    showParty('warn', face, t('{0} ON DRAGON!', isAr() ? champ : champ.toUpperCase()),
+              when + ' — ' + line, 3400);
+    sfx.gank();
+  }
+
+  if (nearId != null && nearId !== seen.nearId){
+    seen.nearId = nearId;
+    const champ = String(s.lane_near.champion || '');
+    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+    const line = sayLine('laneNear', {champ});
+    showParty('warn', face, t('{0} IS CLOSE!', isAr() ? champ : champ.toUpperCase()), line, 3400);
+    sfx.gank();
+  }
+
+  if (laneId != null && laneId !== seen.laneId){
+    seen.laneId = laneId;
+    const champ = String(s.lane_incoming.champion || '');
+    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+    const line = sayLine('laneIncoming', {champ});
+    showParty('warn', face, t('{0} IS COMING!', isAr() ? champ : champ.toUpperCase()), line, 3400);
+    sfx.gank();
+  }
+
+  if (enemyId != null && enemyId !== seen.enemyId){
+    seen.enemyId = enemyId;
+    const x = s.last_enemy_death;
+    const champ = String(x.champion || '');
+    const mineKill = x.mine || (s.last_kill && s.last_kill.id === enemyId);
+    const n = mineKill ? Math.max(1, Math.min(5, s.last_kill.streak || 1)) : 1;
+    const killer = String(x.killer || '').split('#')[0].replace(/ Bot$/, '');
+    const back = x.respawn ? t(' · back in {0}s', x.respawn) : '';
+    if (mineKill && !fbNow){
+      const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
+      const pick = sayPick(pool);
+      minePop = {id: enemyId, text: pick.text, clips: pick.clips};
+      showParty('kill', '', n >= 2 ? t(MULTI[n]) : t('ELIMINATED'),
+                t('{0} is down. ', champ) + pick.text, n >= 2 ? 2900 : 2400, champ);
+    } else if (!mineKill){
+      const base = (killer ? t('Killed by {0}', killer) : t('They went down')) + back;
+      const line = sayLine('enemyDown');
+      showParty('kill', '', t('ELIMINATED'), base + ' — ' + line, 2600, champ);
+    }
+  }
+
+  if (killId != null && killId !== seen.killId){
+    seen.killId = killId;
+    const n = Math.max(1, Math.min(5, s.last_kill.streak || 1));
+    const victim = String(s.last_kill.victim || '').split('#')[0] || 'them';
+    const face = n >= 4 ? '🤩' : n >= 2 ? '😄' : '😃';
+    if (!fbNow){
+      const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
+      const pick = (minePop && minePop.id === killId) ? minePop : sayPick(pool);
+      // enemy block above already announced this same (or a newer) kill, with his portrait
+      if (!(enemyId != null && killId <= enemyId)){
+        showParty('kill', face, t(MULTI[n] || 'GOOD JOB!'),
+                  (n >= 2 ? t('{0} is down. ', victim) : '') + pick.text,
+                  n >= 3 ? 2900 : 2400);
+      }
+      sfx.kill(n);
+      bump($('kUs'));
+      speak(pick.text, pick.text, pick.clips);
+    }
+  }
+
+  if (fbNow){
+    seen.fbId = fbId;
+    const line = sayLine('firstBlood');
+    showParty('kill', '🩸', t('FIRST BLOOD!'), line, 2600);
+  }
+
+  if (deathId != null && deathId !== seen.deathId){
+    seen.deathId = deathId;
+    const killer = String(s.last_death.killer || '').split('#')[0] || 'them';
+    const back = me.respawn ? t(' — back in {0}s', Math.ceil(me.respawn)) : '';
+    const line = sayLine('death');
+    showParty('death', '😢', t('OUCH'), t('Taken down by {0}', killer) + back + ' — ' + line, 2800);
+    sfx.death();
+  } else if (me.dead && !wasDead){
+    const line = sayLine('death');
+    showParty('death', '😢', t('YOU DIED'),
+              t('Respawn in {0}s — watch the map.', Math.ceil(me.respawn || 0)) + ' — ' + line, 2800);
+    sfx.death();
+  }
+  wasDead = !!me.dead;
+
+  if (allyId != null && allyId !== seen.allyId){
+    seen.allyId = allyId;
+    const a = s.last_ally_death;
+    const killer = String(a.killer || '').split('#')[0].replace(/ Bot$/, '');
+    const back = a.respawn ? t(' · back in {0}s', a.respawn) : '';
+    const line = sayLine('allyDown');
+    showParty('ally', '💀', t('{0} DIED', String(a.champion || t('ALLY')).toUpperCase()),
+              (killer ? t('Killed by {0}', killer) : t('They went down')) + back + ' — ' + line, 2400,
+              a.champion || '');
+  }
+
+  if (turretId != null && turretId !== seen.turretId){
+    seen.turretId = turretId;
+    if (s.last_turret.ours){
+      const line = sayLine('turretDown');
+      showParty('kill', '', t('TURRET DOWN'), line, 3200, '', turretArt(s.side, false));
+      sfx.kill(2);
+    } else {
+      const line = sayLine('turretLost');
+      showParty('death', '', t('TURRET LOST'), line, 3600, '', turretArt(s.side, true));
+      sfx.death();
+    }
+  }
+
+  if (drakeId != null && drakeId !== seen.drakeId){
+    seen.drakeId = drakeId;
+    const d = s.last_dragon;
+    const dg = (s.objectives && s.objectives.dragon) || {};
+    const score = t('{0} · {1}–{2}', drakeName(d.type), dg.us || 0, dg.them || 0);
+    if (d.mine){
+      const line = sayLine(d.soul ? 'dragonSoul' : 'dragonOurs');
+      showParty('kill', '🐉', t(d.soul ? 'DRAGON SOUL!' : 'WE TOOK THE DRAKE!'),
+                score + ' — ' + line, 3600, '', drakeArt(d.type));
+      sfx.kill(d.soul ? 4 : 2);
+    } else {
+      const line = sayLine('dragonThem');
+      showParty('death', '🐉', t(d.soul ? 'DRAGON LOST — SOUL' : 'ENEMY TOOK THE DRAKE'),
+                score + ' — ' + line, 3600, '', drakeArt(d.type));
+      sfx.death();
+    }
+  }
+}
+
+function chipHTML(c, foe, i){
+  const dead = !!c.dead;
+  const secs = Math.max(0, Math.ceil(c.respawn || 0));
+  const name = c.champion || '?';
+  return '<span class="mate' + (dead ? ' out' : '') + (c.is_me ? ' me' : '') +
+        (foe ? ' foe' : '') + '"' + (i != null ? ' data-i="' + i + '"' : '') +
+        ' title="' + esc(name + (dead ? ' \u2014 ' + t('dead, {0}s', secs) : ' \u2014 ' + t('alive'))) + '">' +
+    '<span class="mav">' + initials(name) + iconHTML(name) +
+    (dead ? '<i class="mcd">' + secs + '</i>' : '') + '</span>' +
+    '<span class="mname">' + esc(name) + '</span></span>';
+}
+
+/* ------------------------------------------------------- champion select */
+let csLeft = 0, csAt = 0;
+function paintCsTimer(left){
+  const el = $('csTimer');
+  const l = Math.max(0, left || 0);
+  el.textContent = l >= 60 ? Math.floor(l / 60) + ':' + String(Math.floor(l % 60)).padStart(2, '0')
+                          : String(Math.ceil(l));
+  el.classList.toggle('hot', l <= 15 && l > 5);
+  el.classList.toggle('now', l <= 5);
+}
+setInterval(function(){
+  if (!csAt) return;
+  paintCsTimer(csLeft - (Date.now() - csAt) / 1000);
+}, 250);
+
+function csSlot(p){
+  const name = p.champ || '';
+  const pos = p.me ? t('YOU') : laneTag(p.pos || '');
+  return '<div class="cslot' + (p.me ? ' me' : '') + (name ? '' : ' empty') + '" title="' +
+    esc(name || t('not picked yet')) + '">' +
+    '<span class="cav">' + (name ? initials(name) + iconHTML(name) : '?') + '</span>' +
+    '<span class="cname">' + (name ? esc(name) : '—') + '</span>' +
+    (pos ? '<span class="cpos">' + esc(pos) + '</span>' : '') + '</div>';
+}
+
+function renderChampSelect(cs){
+  csLeft = Math.max(0, Number(cs.left) || 0);
+  csAt = Date.now();
+  paintCsTimer(csLeft);
+  const us = cs.us || [], them = cs.them || [];
+  setHTML($('csUs'), us.map(csSlot).join(''));
+  setHTML($('csThem'), them.map(csSlot).join(''));
+  const mine = us.find(p => p.me && p.champ);
+  $('csSub').textContent = mine
+    ? (mine.pos ? t('You: {0} ({1}) — good luck', mine.champ, laneTag(mine.pos))
+                 : t('You: {0} — good luck', mine.champ))
+    : t('Pick fast and lock in before the timer runs out');
+}
+
+/* ------------------------------------------------------------------ render */
+function render(s){
+  const dot = $('dot');
+  const live = s.status === 'in_game';
+  const picking = s.status === 'champ_select';
+  dot.className = 'dot' + (live ? (s.mock ? ' mock' : ' live') : (picking ? ' pick' : ''));
+  lastState = s;
+  aramNow = !!(s.aram || (s.game && (/^(ARAM|MAYHEM|KIWI)$/.test(String(s.game.mode || '').toUpperCase())
+    || /HOWLING|MAP12/i.test(String(s.game.map || '')))));
+  document.body.classList.toggle('aram', aramNow);
+  $('mode').textContent = live
+    ? (s.mock ? t('test data') : aramNow ? t('ARAM') : (s.game.mode || ''))
+    : (picking ? t('champion select') : '');
+  $('boardBtn').classList.toggle('hide', !live);
+  if (boardOpen && !live) closeBoard();
+  renderGank(live ? s : null);
+
+  if (!live){
+    $('cs').classList.add('hide');
+    if (s.status === 'ended'){
+      renderEnded(s);
+      return;
+    }
+    if (picking){
+      hideFinish();
+      $('wait').classList.add('hide');
+      $('game').classList.add('hide');
+      $('cs').classList.remove('hide');
+      $('clock').textContent = '--:--';
+      renderChampSelect(s.champ_select || {});
+      return;
+    }
+    hideFinish();
+    $('wait').classList.remove('hide');
+    $('game').classList.add('hide');
+    $('diag').textContent = s.detail || '';
+    if (s.status === 'bad_response'){
+      $('waitTitle').textContent = t('Unreadable game data');
+      $('waitText').textContent = t('Riot returned something unexpected. Usually fixes itself on the next second — if not, restart the bridge.');
+    } else if (s.status === 'starting'){
+      $('waitTitle').textContent = t('Starting up');
+      $('waitText').textContent = t('Bridge is reading Riot’s live data…');
+    } else {
+      $('waitTitle').textContent = t('Waiting for a game');
+      $('waitText').textContent = t('Open League and start any match — Practice Tool works too. This page updates itself.');
+    }
+    return;
+  }
+
+  $('wait').classList.add('hide');
+  $('cs').classList.add('hide');
+  $('game').classList.remove('hide');
+
+  enemiesFull = s.enemies_full || [];
+  funEvents(s);
+  if (s.result) showFinish(s);
+  else hideFinish();
+
+  const me = s.me || {};
+  $('clock').textContent = mmss(s.game.time);
+
+  setHTML($('meAv'), initials(me.champion) + iconHTML(me.champion));
+  $('meChamp').textContent = me.champion || t('You');
+  $('meSub').textContent = t('Lv {0} · {1}/{2}/{3}', me.level, me.kills, me.deaths, me.assists);
+  $('meDead').classList.toggle('hide', !me.dead);
+  if (me.dead) $('meDead').textContent = t('DEAD {0}s', Math.ceil(me.respawn));
+
+  const laneBtn = $('laneBtn');
+  aramRespawns = enemiesFull.map(c => ({c: c.champion, dead: !!c.dead, s: c.respawn || 0}));
+  const pickedLane = s.lane_source === 'pick' || s.lane_source === 'remembered';
+  if (aramNow){
+    laneBtn.textContent = t('ARAM');
+    laneBtn.classList.remove('pick', 'picked');
+    laneBtn.title = t('ARAM — one lane, stay with the team');
+  } else {
+    laneBtn.textContent = s.lane ? laneTag(s.lane) + (pickedLane ? '*' : '') : t('PICK LANE');
+    laneBtn.classList.toggle('pick', !s.lane);
+    laneBtn.classList.toggle('picked', pickedLane);
+    laneBtn.title = !s.lane ? t('Riot reports no lane here — tap to pick it once')
+      : s.lane_source === 'remembered' ? t('Remembered from the last game with this champion — tap to change')
+      : pickedLane ? t('Your pick — Riot reports no lane here, tap to change')
+      : t('Lane: {0} — tap to change', laneTag(s.lane));
+  }
+  lanePick = s.lane || '';
+
+  const op = s.opponent;
+  if (op){
+    setHTML($('opAv'), initials(op.champion) + iconHTML(op.champion));
+    $('opChamp').textContent = op.champion;
+    $('opSub').textContent = t('Lv {0} · {1}/{2}/{3}', op.level, op.kills, op.deaths, op.assists);
+    $('opMeta').textContent = [op.keystone, (op.spells || []).join(' + ')].filter(Boolean).join(' · ');
+  } else if (aramNow){
+    setHTML($('opAv'), 'AR');
+    $('opChamp').textContent = t('ARAM');
+    $('opSub').textContent = t('one lane — stay with the team');
+    $('opMeta').textContent = '';
+  } else if (s.lane){
+    setHTML($('opAv'), '—');
+    $('opChamp').textContent = t('no enemy {0}', laneTag(s.lane));
+    $('opSub').textContent = t('nobody in your lane yet');
+    $('opMeta').textContent = '';
+  } else {
+    setHTML($('opAv'), '?');
+    $('opChamp').textContent = t('pick your lane');
+    $('opSub').textContent = t('Riot reports no lane here');
+    $('opMeta').textContent = '';
+  }
+  $('opMeta').classList.toggle('hide', !$('opMeta').textContent);
+  setupSpells(op);
+
+  $('tCs').textContent = me.cs;
+  $('tCspm').textContent = (me.cs_per_min || 0).toFixed(1);
+  $('tGold').textContent = Math.round((me.gold || 0) / 100) / 10 + 'k';
+
+  const d = s.diff || {cs: 0, level: 0, gold_est: 0};
+  const dc = $('dCs'), dl = $('dLvl'), dg = $('dGold');
+  dc.textContent = signed(d.cs); dc.className = cls(d.cs);
+  dl.textContent = signed(d.level); dl.className = cls(d.level);
+  dg.textContent = signed(d.gold_est / 1000, 'k'); dg.className = cls(d.gold_est);
+
+  if (s.score){
+    $('kUs').textContent = s.score.us;
+    $('kThem').textContent = s.score.them;
+  }
+
+  const team = s.team || [];
+  const up = team.filter(c => !c.dead).length;
+  const tag = $('ttag');
+  tag.textContent = t('Team {0}/{1}', up, team.length);
+  tag.classList.toggle('bad', up < team.length);
+  setHTML($('roster'), team.map((c, i) => chipHTML(c, false, i)).join(''));
+  if (mateOpen != null){
+    if (team.length) paintMate(); else closeMate();
+  }
+  if (boardOpen) paintBoard();
+
+  const foes = s.enemies_full || [];
+  const fup = foes.filter(c => !c.dead).length;
+  const etag = $('etag');
+  etag.textContent = fup + '/' + foes.length;
+  etag.classList.toggle('bad', fup < foes.length);
+  $('foeLine').classList.toggle('hide', !foes.length);
+  setHTML($('eroster'), foes.map(c => chipHTML(c, true)).join(''));
+  renderObj('dragon', $('objDrag'), !aramNow && s.objectives && s.objectives.dragon);
+  renderHerald($('objHerald'), !aramNow && s.objectives && s.objectives.herald);
+  renderObj('baron', $('objBaron'), !aramNow && s.objectives && s.objectives.baron);
+  // Howling Abyss has no jungle camps either
+  const camps = aramNow ? null : (s.camps || null);
+  $('objs').classList.toggle('wide', !!camps);
+  renderBuff('blue', $('objBlue'), camps && camps.blue);
+  renderBuff('red', $('objRed'), camps && camps.red);
+  const dragObj = s.objectives && s.objectives.dragon;
+  if (dragObj){
+    const mineTypes = (s.objectives.tally && s.objectives.tally.dragons_us) || [];
+    const types = mineTypes.map(t => DRAGON_ICON[t] || '').join('');
+    $('dragL').textContent = dragObj.us + '–' + dragObj.them + (types ? ' ' + types : '');
+  } else {
+    $('dragL').textContent = t('Dragon');
+  }
+
+  function items(id, list){
+    const node = $(id);
+    const names = (list || []).filter(Boolean);
+    node.textContent = names.length ? names.join(' · ') : t('none');
+    node.classList.toggle('empty', !names.length);
+  }
+  items('myItems', me.items);
+  items('opItems', op && op.items);
+
+  $('myStats').textContent = t('KP {0} · Vis {1} · KDA {2}',
+    me.kp != null ? me.kp + '%' : '—',
+    me.vision_per_min != null ? me.vision_per_min.toFixed(1) + '/m' : '—',
+    me.kda != null ? me.kda.toFixed(1) : '—');
+
+  const tal = (s.objectives && s.objectives.tally) || null;
+  const taken = [];
+  if (tal){
+    taken.push('<img class="tico" alt="" src="' + turretArt(s.side, true) + '"> ' +
+               t('Turrets {0}–{1}', tal.turrets_us, tal.turrets_them));
+    if (!aramNow && tal.grubs_us + tal.grubs_them) taken.push(t('Grubs {0}–{1}', tal.grubs_us, tal.grubs_them));
+    if (!aramNow && tal.heralds_us + tal.heralds_them) taken.push(t('Herald {0}–{1}', tal.heralds_us, tal.heralds_them));
+    if (!aramNow && tal.barons_us + tal.barons_them) taken.push(t('Baron {0}–{1}', tal.barons_us, tal.barons_them));
+  }
+  const tallyNode = $('tally');
+  tallyNode.innerHTML = taken.join('  ·  ');
+  tallyNode.classList.toggle('hide', !taken.length);
+
+  const tipsNode = $('tips');
+  const h = window.innerHeight;
+  const portrait = h > window.innerWidth;
+  // a tablet fits more tips per page; the overflow guard below still trims if needed
+  const tablet = Math.min(window.innerWidth, h) >= 600;
+  const maxTips = tablet ? (portrait ? 6 : 5)
+    : portrait ? (h < 700 ? 1 : h < 780 ? 2 : 3)
+               : (h < 350 ? 1 : h < 420 ? 2 : 3);
+  const paintTips = list => {
+    const idleText = t(aramNow
+      ? 'Nothing urgent. Push the wave, stay grouped, and poke from range.'
+      : 'Nothing urgent. Farm, watch the minimap, and track their Flash.');
+    tipsNode.innerHTML = list.length
+      ? list.map(x => '<div class="tip ' + esc(x.kind) + '"><div class="barg"></div><div>' +
+          esc(isAr() && x.ar ? x.ar : x.text) + '</div></div>').join('')
+      : '<div class="tip info"><div class="barg"></div><div>' + esc(idleText) + '</div></div>';
+  };
+  const all = s.tips || [];
+  const sig = all.map(x => x.kind + ':' + x.text.replace(/[0-9.]+/g, '#')).join('|') + '|' + maxTips + '|' + lang;
+  if (sig !== tipsSig){ tipsSig = sig; tipPage = 0; }
+  const pages = Math.max(1, Math.ceil(all.length / maxTips));
+  if (Date.now() - tipAt > 8000){ tipPage++; tipAt = Date.now(); }
+  tipPage %= pages;
+  $('tipPage').textContent = pages > 1 ? (tipPage + 1) + '/' + pages : '';
+  let shown = all.slice(tipPage * maxTips, tipPage * maxTips + maxTips);
+  paintTips(shown);
+  // long coaching tips must never push the one-screen layout into scrolling
+  let over = document.documentElement.scrollHeight - window.innerHeight;
+  while (over > 1 && shown.length > 1){
+    const next = shown.slice(0, shown.length - 1);
+    paintTips(next);
+    const nowOver = document.documentElement.scrollHeight - window.innerHeight;
+    if (nowOver >= over){ paintTips(shown); break; }
+    shown = next;
+    over = nowOver;
+  }
+}
+
+/* ------------------------------------------------------------------ minimap
+   The PC crops its own screen while the game is in front and serves
+   /minimap.jpg four times a second. Hidden whenever there is no game. */
+const mapBtn = $('mapBtn'), mapImg = $('mapImg'), mapFullBtn = $('mapFull');
+let mapOn = localStorage.getItem('riftMap') !== '0';
+let mapFull = localStorage.getItem('riftMapFull') === '1';
+let mapTimer = 0, mapBusy = false, mapUrl = '', mapMiss = 0;
+function paintFull(){
+  $('mapPanel').classList.toggle('full', mapOn && mapFull);
+  mapFullBtn.textContent = mapFull ? '✕' : t('FULL');
+  mapFullBtn.dataset.t = mapFull ? '✕' : 'FULL';
+}
+function paintMap(){
+  mapBtn.classList.toggle('on', mapOn);
+  document.body.classList.toggle('mapon', mapOn);
+  if (!mapOn){
+    document.body.classList.remove('mapframe');
+    document.body.classList.remove('mapwait');
+    mapMiss = 0;
+  }
+  paintFull();
+}
+function mapSchedule(ms){
+  clearTimeout(mapTimer);
+  mapTimer = setTimeout(mapFrame, ms);
+}
+async function mapFrame(){
+  const live = !!(lastState && lastState.status === 'in_game');
+  if (!mapOn || document.hidden || !live){
+    document.body.classList.remove('mapframe');
+    document.body.classList.remove('mapwait');
+    mapMiss = 0;
+    mapSchedule(1000);
+    return;
+  }
+  if (mapBusy){ mapSchedule(150); return; }
+  mapBusy = true;
+  let wait = 250;
+  try{
+    const r = await fetch('/minimap.jpg?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('no map');
+    const u = URL.createObjectURL(await r.blob());
+    mapImg.src = u;
+    if (mapUrl) URL.revokeObjectURL(mapUrl);
+    mapUrl = u;
+    mapMiss = 0;
+    document.body.classList.remove('mapwait');
+    document.body.classList.add('mapframe');
+  }catch(e){
+    mapMiss++;
+    if (mapMiss >= 3) document.body.classList.add('mapwait');  // say why, don't vanish
+    document.body.classList.remove('mapframe');
+    wait = 800;
+  }
+  mapBusy = false;
+  mapSchedule(wait);
+}
+mapBtn.addEventListener('click', () => {
+  mapOn = !mapOn;
+  localStorage.setItem('riftMap', mapOn ? '1' : '0');
+  paintMap();
+  mapSchedule(0);
+});
+mapFullBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  mapFull = !mapFull;
+  localStorage.setItem('riftMapFull', mapFull ? '1' : '0');
+  paintFull();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mapSchedule(0); });
+paintMap();
+mapSchedule(400);
+
+/* -------------------------------------------------------- dashboard layout
+   On the tablet: hold a card to move it (within a column or across), pull its
+   corner to resize it, drag the bar between the columns to change the split.
+   The layout is stored on this device, so the tablet keeps what he built. */
+(function(){
+  const game = $('game');
+  if (!game) return;
+  const colA = game.querySelector('.col-a');
+  const colB = game.querySelector('.col-b');
+  const foot = $('foot');
+  const splitEl = $('split');
+  const KEY = 'riftLayout';
+  let L = {a: [], b: [], h: {}, split: 0};
+  try { L = Object.assign(L, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch(e) {} };
+
+  game.querySelectorAll('.card').forEach(card => {
+    if (!card.querySelector(':scope > .rz')){
+      const g = document.createElement('div');
+      g.className = 'rz';
+      g.setAttribute('aria-hidden', 'true');
+      card.appendChild(g);
+    }
+  });
+
+  (L.a || []).forEach(id => { const el = $(id); if (el) colA.appendChild(el); });
+  (L.b || []).forEach(id => { const el = $(id); if (el) colB.insertBefore(el, foot); });
+  for (const id in (L.h || {})){
+    const el = $(id);
+    if (el && L.h[id]){ el.style.height = L.h[id] + 'px'; el.classList.add('sized'); }
+  }
+  if (L.split) game.style.setProperty('--spl', (L.split * 100).toFixed(2) + '%');
+
+  let hold = null, drag = null, rz = null, sp = null, lastGrip = 0, swallowClick = false;
+  const live = () => window.matchMedia('(orientation:landscape) and (min-width:620px)').matches;
+
+  /* a finger dragging the layout must not scroll the page under it */
+  const blockTouch = e => { if (drag || rz || sp) e.preventDefault(); };
+
+  function rememberCards(){
+    L.a = [...colA.querySelectorAll(':scope > .card')].map(c => c.id);
+    L.b = [...colB.querySelectorAll(':scope > .card')].map(c => c.id);
+    save();
+  }
+
+  game.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.rz');
+    if (!grip || !live()) return;
+    e.preventDefault();
+    const card = grip.closest('.card');
+    const now = Date.now();
+    if (now - lastGrip < 350){
+      lastGrip = 0;
+      card.classList.remove('sized');
+      card.style.height = '';
+      delete L.h[card.id];
+      save();
+      return;
+    }
+    lastGrip = now;
+    rz = {card, y0: e.clientY, h0: card.getBoundingClientRect().height, id: e.pointerId};
+    document.body.classList.add('dragging');
+    window.addEventListener('touchmove', blockTouch, {passive: false});
+  }, true);
+
+  if (splitEl) splitEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const r = game.getBoundingClientRect();
+    sp = {left: r.left, w0: r.width, pct: 0, id: e.pointerId,
+          rtl: getComputedStyle(document.documentElement).direction === 'rtl'};
+    splitEl.classList.add('drag');
+    window.addEventListener('touchmove', blockTouch, {passive: false});
+  });
+
+  game.addEventListener('pointerdown', e => {
+    if (drag || rz || sp || !live()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const card = e.target.closest('#game .card');
+    if (!card || e.target.closest('button') || e.target.closest('.rz')) return;
+    const h = {card, x: e.clientX, y: e.clientY, id: e.pointerId};
+    h.timer = setTimeout(() => startDrag(card, h.x, h.y, h.id),
+                         e.pointerType === 'mouse' ? 150 : 320);
+    hold = h;
+  }, true);
+
+  function startDrag(card, x, y, id){
+    const r = card.getBoundingClientRect();
+    const ph = document.createElement('div');
+    ph.className = 'cardPh';
+    ph.style.height = r.height + 'px';
+    card.parentNode.insertBefore(ph, card);
+    const hadH = card.classList.contains('sized');
+    card.style.width = r.width + 'px';
+    card.style.height = r.height + 'px';
+    card.style.left = r.left + 'px';
+    card.style.top = r.top + 'px';
+    document.body.appendChild(card);
+    card.classList.add('dragging', 'sized');
+    document.body.classList.add('dragging');
+    drag = {card, ph, hadH, dx: x - r.left, dy: y - r.top, id, moved: false};
+    hold = null;
+    if (navigator.vibrate) navigator.vibrate(8);
+    window.addEventListener('touchmove', blockTouch, {passive: false});
+  }
+
+  function placePh(x, y){
+    const others = [...game.querySelectorAll('.card')].filter(c => c !== drag.card);
+    let best = null, bestD = Infinity;
+    for (const c of others){
+      const r = c.getBoundingClientRect();
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      if (d < bestD){ bestD = d; best = {c, r}; }
+    }
+    if (!best) return;
+    const box = best.c.parentNode;
+    const node = (y > best.r.top + best.r.height / 2) ? best.c.nextSibling : best.c;
+    if (node === drag.ph || (box === drag.ph.parentNode && drag.ph.nextSibling === node)) return;
+    box.insertBefore(drag.ph, node);
+  }
+
+  function endDrag(){
+    const {card, ph, hadH, moved} = drag;
+    ph.replaceWith(card);
+    card.classList.remove('dragging');
+    card.style.width = '';
+    card.style.left = '';
+    card.style.top = '';
+    if (!hadH){ card.style.height = ''; card.classList.remove('sized'); }
+    document.body.classList.remove('dragging');
+    window.removeEventListener('touchmove', blockTouch);
+    if (moved){
+      swallowClick = true;
+      setTimeout(() => { swallowClick = false; }, 400);
+    }
+    drag = null;
+    rememberCards();
+  }
+
+  window.addEventListener('pointermove', e => {
+    if (hold && e.pointerId === hold.id &&
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10){
+      clearTimeout(hold.timer);
+      hold = null;
+    }
+    if (rz && e.pointerId === rz.id){
+      const h = Math.max(90, Math.min(1400, rz.h0 + e.clientY - rz.y0));
+      rz.card.style.height = h + 'px';
+      rz.card.classList.add('sized');
+    }
+    if (sp && e.pointerId === sp.id){
+      const raw = (e.clientX - sp.left) / sp.w0;
+      sp.pct = Math.max(0.28, Math.min(0.72, sp.rtl ? 1 - raw : raw));
+      game.style.setProperty('--spl', (sp.pct * 100).toFixed(2) + '%');
+    }
+    if (drag && e.pointerId === drag.id){
+      drag.moved = true;
+      drag.card.style.left = (e.clientX - drag.dx) + 'px';
+      drag.card.style.top = (e.clientY - drag.dy) + 'px';
+      placePh(e.clientX, e.clientY);
+    }
+  });
+
+  function letGo(){
+    if (hold){ clearTimeout(hold.timer); hold = null; }
+    if (rz){
+      const h = Math.round(parseFloat(rz.card.style.height) || 0);
+      if (h){ L.h[rz.card.id] = h; save(); }
+      rz = null;
+      document.body.classList.remove('dragging');
+    }
+    if (sp){
+      if (sp.pct){ L.split = Math.round(sp.pct * 1000) / 1000; save(); }
+      splitEl.classList.remove('drag');
+      sp = null;
+    }
+    window.removeEventListener('touchmove', blockTouch);
+    if (drag) endDrag();
+  }
+  window.addEventListener('pointerup', letGo);
+  window.addEventListener('pointercancel', letGo);
+  document.addEventListener('click', e => {
+    if (swallowClick){
+      e.stopPropagation();
+      e.preventDefault();
+      swallowClick = false;
+    }
+  }, true);
+})();
+
+/* -------------------------------------------------------------------- poll */
+let lastGood = 0;
+let tipPage = 0, tipsSig = '', tipAt = Date.now();
+$('tipsCard').addEventListener('click', () => {
+  tipPage++;
+  tipAt = Date.now();
+  if (lastState) render(lastState);
+});
+async function tick(){
+  try {
+    const r = await fetch('/state', {cache: 'no-store'});
+    const s = await r.json();
+    lastGood = Date.now();
+    render(s);
+  } catch (e){
+    if (Date.now() - lastGood > 4000){
+      $('dot').className = 'dot';
+      $('wait').classList.remove('hide');
+      $('game').classList.add('hide');
+      $('waitTitle').textContent = t('Lost the bridge');
+      $('waitText').textContent = t('Phone and PC on the same Wi-Fi? Is the bridge still running on the PC?');
+    }
+  }
+  spellTick();
+}
+/* ---------------------------------------------------------------- update
+   The bridge asks GitHub for the newest release; the header icon lights up
+   when there is a newer installer, and one tap downloads + opens it on the PC. */
+const updBtn = $('updBtn');
+let updInfo = null, updBusy = false;
+function paintUpd(){
+  updBtn.classList.toggle('has', !!(updInfo && updInfo.available));
+  updBtn.classList.toggle('busy', updBusy);
+  const tip = updBusy ? 'Downloading update…'
+    : (updInfo && updInfo.available) ? 'Update available — tap to get it'
+    : 'Check for updates';
+  updBtn.dataset.tip = tip;
+  updBtn.title = t(tip);
+  updBtn.setAttribute('aria-label', t(tip));
+}
+function updParty(kind, big, sub, ms){
+  showParty(kind, '⟳', t(big), sub, ms || 3600);
+}
+async function checkUpdate(fresh, loud){
+  if (updBusy) return;
+  let d = null;
+  try {
+    const r = await fetch('/update.json' + (fresh ? '?fresh=1' : ''), {cache: 'no-store'});
+    d = await r.json();
+  } catch (e) {}
+  if (!d || d.error){
+    if (loud) updParty('warn', 'UPDATE FAILED', t('Could not reach GitHub — check the PC’s internet'));
+    return;
+  }
+  updInfo = d;
+  paintUpd();
+  if (loud){
+    if (d.available) updParty('good', 'UPDATE AVAILABLE', t('v{0} is out — tap the update icon again to get it', d.latest));
+    else updParty('good', 'UP TO DATE', t('You have the latest version (v{0})', d.current));
+  }
+}
+updBtn.addEventListener('click', async () => {
+  if (updBusy) return;
+  sfx.click();
+  if (!(updInfo && updInfo.available)){
+    await checkUpdate(true, true);
+    return;
+  }
+  updBusy = true;
+  paintUpd();
+  let ok = false, ver = '';
+  try {
+    const r = await fetch('/update/run', {cache: 'no-store'});
+    const d = await r.json();
+    ok = !!d.ok;
+    ver = d.version || (updInfo && updInfo.latest) || '';
+  } catch (e) {}
+  updBusy = false;
+  paintUpd();
+  if (ok) updParty('good', 'UPDATE READY', 'v' + ver + ' — ' + t('Installer opened on the PC — click Next, Next, Finish'), 5200);
+  else updParty('warn', 'UPDATE FAILED', t('Could not reach GitHub — check the PC’s internet'));
+});
+paintUpd();
+checkUpdate(false, false);
+setInterval(() => { if (!updBusy) checkUpdate(false, false); }, 30 * 60 * 1000);
+applyLangUI();
+tick();
+setInterval(tick, 1000);
+
+/* pick up bridge/page updates without reopening the app */
+let pageVer = '';
+(async function checkVer(){
+  try {
+    const r = await fetch('/v', { cache: 'no-store' });
+    const v = (await r.text()).trim();
+    if (!pageVer) pageVer = v;
+    else if (v !== pageVer && document.visibilityState === 'visible') location.reload();
+  } catch (e) {}
+  setTimeout(checkVer, 15000);
+})();
+</script>
+</body>
+</html>

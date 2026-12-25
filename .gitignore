@@ -1,0 +1,20 @@
+# local runtime data and scratch files
+cache/
+shots/
+*.log
+__pycache__/
+*.pyc
+
+# build outputs
+build/
+dist/
+RiftLive.exe
+RiftLive-Setup.exe
+send-to-friend.zip
+start-app.bat
+
+# android build leftovers and signing key
+android/sdk/
+android/build/
+android/*.jks
+android/*.idsig
