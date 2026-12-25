@@ -48,7 +48,61 @@ REF_SPECS = {
                  "ولو الدراجون نزل، متسيبهوش ياخده ببلاش!"),
         "seeds": [1801, 1802, 1803, 1804],
     },
+    "en_b": {
+        "desc": ("A deep, booming American sports commentator and wrestling announcer, "
+                 "theatrical, hyped and fast-talking"),
+        "text": ("Ladies and gentlemen! What a play! He came out of nowhere and took him "
+                 "down! Somebody stop this man before he ends the whole game!"),
+        "seeds": [2101, 2102, 2103, 2104],
+    },
+    "en_c": {
+        "desc": ("A sassy, confident American woman in her late twenties, sharp, "
+                 "playful, teasing and dramatic"),
+        "text": ("Oh honey, please! You call that a fight? I have seen better plays in "
+                 "a tutorial video! Sit down and try again, sweetheart!"),
+        "seeds": [2201, 2202, 2203, 2204],
+    },
+    "en_d": {
+        "desc": ("A grumpy old American football coach, gravelly deep voice, tired, "
+                 "sarcastic and annoyed"),
+        "text": ("Listen to me, son! You are making the same mistake again! Farm first, "
+                 "fight later, and stop dying for nothing out there!"),
+        "seeds": [2301, 2302, 2303, 2304],
+    },
+    "ar_b": {
+        "desc": ("A deep, booming Egyptian football commentator, theatrical, hyped and "
+                 "fast-talking, speaking Egyptian Arabic dialect"),
+        "text": ("يا جماعة الخير! إيه الهجمة الجامدة دي! جه من وراه وخده على غفلة! "
+                 "حد يوقفه بقى قبل ما يخلص الماتش كله!"),
+        "seeds": [2101, 2102, 2103, 2104],
+    },
+    "ar_c": {
+        "desc": ("A sassy, confident Egyptian woman from Cairo, sharp, playful, "
+                 "teasing and dramatic, speaking Egyptian Arabic dialect"),
+        "text": ("يا حبيبي بلاش كده! هو ده كلام؟ أنا شفت أحسن من كده في فيديوهات "
+                 "التعليم! اقعد مكانك بقى وجرب تاني يا حبيبي!"),
+        "seeds": [2201, 2202, 2203, 2204],
+    },
+    "ar_d": {
+        "desc": ("A grumpy old Egyptian uncle, gravelly deep voice, tired, sarcastic "
+                 "and annoyed, speaking Egyptian Arabic dialect"),
+        "text": ("اسمع كلامي يا بني! إنت بتغلط نفس الغلطة كل مرة! فارم الأول، وخلي "
+                 "الفايت بعدين، وبطّل تموت على الفاضي كده!"),
+        "seeds": [2301, 2302, 2303, 2304],
+    },
 }
+
+
+def alt_from_page():
+    """Parse VOICE_ALT from the page: pool -> string of letters per line."""
+    import re
+    src = open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8").read()
+    start = src.index("const VOICE_ALT = {")
+    end = src.index("\n};", start)
+    out = {}
+    for m in re.finditer(r"(\w+):\s*'([a-z.]+)'", src[start:end]):
+        out[m.group(1)] = m.group(2)
+    return out
 
 
 def clip_jobs():
@@ -60,8 +114,26 @@ def clip_jobs():
         import types
         sys.modules["edge_tts"] = types.ModuleType("edge_tts")
     import make_voice
-    jobs = make_voice.jobs(make_voice.pools_from_page())
-    return [(fname, text, lang) for fname, text, _voice, lang in jobs]
+    pools = make_voice.pools_from_page()
+    jobs = make_voice.jobs(pools)
+    out = [(fname, text, lang, lang) for fname, text, _voice, lang in jobs
+           if fname.startswith("p_")]
+    alt = alt_from_page()
+    for pool, lines in pools.items():
+        letters = alt.get(pool) or ""
+        for i, pair in enumerate(lines):
+            v = letters[i] if i < len(letters) else "."
+            if v not in ("b", "c", "d"):
+                continue
+            for li, lang in enumerate(("en", "ar")):
+                parts = make_voice.PLACEHOLDER.split(pair[li])
+                for k, seg in enumerate(parts):
+                    text = make_voice.clean_seg(seg)
+                    if not text:
+                        continue
+                    fname = "p_%s_%d_%s_%s_%d.mp3" % (pool.lower(), i, lang, v, k)
+                    out.append((fname, text, lang, lang + "_" + v))
+    return out
 
 
 def trim_fade(wav, sr=SR):
@@ -128,7 +200,7 @@ def generate_refs(model, force=False):
     import soundfile as sf
     os.makedirs(REF_DIR, exist_ok=True)
     import torch
-    for lang in ("en", "ar"):
+    for lang in REF_SPECS:
         spec = REF_SPECS[lang]
         out_wav = os.path.join(REF_DIR, "%s.wav" % lang)
         if os.path.exists(out_wav) and not force:
@@ -186,11 +258,11 @@ def generate_clips(model, jobs, refs, force=False, only_lang=None, bitrate=64):
     os.makedirs(OUT_DIR, exist_ok=True)
     failed = []
     done = 0
-    todo = [(f, t, lg) for f, t, lg in jobs if (not only_lang or lg == only_lang)]
+    todo = [(f, t, lg, rk) for f, t, lg, rk in jobs if (not only_lang or lg == only_lang)]
     total = len(todo)
     t_start = time.time()
     audio_total = 0.0
-    for fname, text, lang in todo:
+    for fname, text, lang, refkey in todo:
         out_path = os.path.join(OUT_DIR, fname)
         if os.path.exists(out_path) and os.path.getsize(out_path) > 800 and not force:
             done += 1
@@ -210,7 +282,7 @@ def generate_clips(model, jobs, refs, force=False, only_lang=None, bitrate=64):
                     torch.cuda.manual_seed_all(seed + attempt * 7919)
                 wav = model.generate(
                     text=text,
-                    reference_wav_path=refs[lang],
+                    reference_wav_path=refs[refkey],
                     cfg_value=2.0,
                     inference_timesteps=10,
                     retry_badcase=True,
@@ -293,7 +365,7 @@ def main():
     jobs = clip_jobs()
     if args.limit:
         jobs = jobs[:args.limit]
-    refs = {"en": os.path.join(REF_DIR, "en.wav"), "ar": os.path.join(REF_DIR, "ar.wav")}
+    refs = {k: os.path.join(REF_DIR, k + ".wav") for k in REF_SPECS}
     generate_clips(model, jobs, refs, force=args.force, only_lang=args.lang,
                    bitrate=args.bitrate)
 

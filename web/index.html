@@ -1507,6 +1507,8 @@ const AR = {
     'آخر ماتش خلص. افتح ليج للجاي.',
   'GOOD JOB!': 'برافو عليك!', 'FIRST BLOOD!': 'أول دم!', 'OUCH': 'أوووتش',
   'ELIMINATED': 'اتصفّى',
+  'ACE!': 'ايس!', 'BARON!': 'البارون!', 'BARON LOST': 'البارون ضاع',
+  'GOOD LUCK!': 'بالتوفيق!', 'SHUTDOWN!': 'شات داون!',
   '{0} FINISHED': '{0} خلصت',
   '{0} IS COMING!': '{0} جاي!',
   '{0} IS CLOSE!': '{0} قريب!',
@@ -1664,6 +1666,25 @@ function tone(freq, when, dur, type, gain){
   osc.stop(t0 + dur + 0.03);
 }
 
+function sweep(f1, f2, when, dur, type, gain){
+  if (!soundOn) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + (when || 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(f1, t0);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.03);
+}
+
 const sfx = {
   click:   () => tone(1320, 0, 0.05, 'square', 0.45),
   warn:    () => tone(760, 0, 0.15, 'triangle', 0.9),                 // 60s
@@ -1694,6 +1715,35 @@ const sfx = {
       .forEach(([f, w, d]) => tone(f, w, d, 'triangle', 1));
     tone(1318.5, 0.64, 0.8, 'square', 0.35);
     tone(783.99, 0.64, 1.05, 'triangle', 0.5);
+  },
+  airhorn: () => {
+    [[0, 0.26], [0.3, 0.56]].forEach(([w, d]) => [466.16, 554.37, 622.25].forEach(f => {
+      tone(f, w, d, 'sawtooth', 0.36);
+      tone(f * 1.012, w, d, 'square', 0.14);
+    }));
+  },
+  coin: () => {
+    tone(1318.5, 0, 0.09, 'square', 0.5);
+    tone(1760, 0.07, 0.34, 'square', 0.5);
+    tone(2637, 0.07, 0.34, 'triangle', 0.3);
+  },
+  fanfare: () => {
+    [[196, 0, 0.22], [246.94, 0.2, 0.22], [293.66, 0.4, 0.22], [392, 0.6, 0.7]]
+      .forEach(([f, w, d]) => { tone(f, w, d, 'sawtooth', 0.38); tone(f * 2, w, d, 'triangle', 0.26); });
+  },
+  trombone: () => {
+    [[349.23, 0, 0.32], [329.63, 0.34, 0.32], [311.13, 0.68, 0.32]].forEach(([f, w, d]) =>
+      sweep(f, f * 0.94, w, d, 'sawtooth', 0.46));
+    sweep(293.66, 207.65, 1.02, 0.75, 'sawtooth', 0.5);
+  },
+  womp: () => {
+    sweep(293.66, 261.63, 0, 0.22, 'sawtooth', 0.36);
+    sweep(261.63, 185, 0.22, 0.42, 'sawtooth', 0.4);
+  },
+  jingle: () => {
+    [[392, 0, 0.16], [523.25, 0.11, 0.16], [659.25, 0.22, 0.16], [783.99, 0.33, 0.4]].forEach(([f, w, d]) =>
+      tone(f, w, d, 'triangle', 0.9));
+    tone(1046.5, 0.33, 0.4, 'square', 0.24);
   }
 };
 
@@ -2535,7 +2585,13 @@ const SAY = {
     ['He thought he could fight me. Cute.', 'فاكر نفسه يقدر يتخانق معايا. يا حبيبي!'],
     ['One tap and he is back in the lobby.', 'خبطة واحدة ورجع اللوبي!'],
     ['Was he playing with his feet?!', 'ده كان بيلعب برجليه ولا إيه؟!'],
-    ['Thanks for the free gold, buddy!', 'شكرًا على الفلوس يا عم!']
+    ['Thanks for the free gold, buddy!', 'شكرًا على الفلوس يا عم!'],
+    ['Another one! Somebody call his mom!', 'واحد تاني! حد ينده أمه بقى!'],
+    ['He bought a one-way ticket to the fountain!', 'اشترى تذكرة ذهاب فقط على الفاونتن!'],
+    ['I did not even use my ultimate!', 'ولا حتى استعملت الألتي بتاعي!'],
+    ['Who taught him to fight? A tutorial video?!', 'مين اللي علّمه يقاتل؟ فيديو تعليمي؟!'],
+    ['He is typing in chat right now. I can feel it!', 'أكيد بيكتب في الشات دلوقتي! حاسس بيه!'],
+    ['Outplayed! Go watch the replay!', 'اتلعبت عليه! روح اتفرج على الريبلاي!']
   ],
   double: [
     ['Double kill! Who is next?!', 'دبل كيل! مين اللي بعده؟!'],
@@ -2587,7 +2643,12 @@ const SAY = {
     ['You died. Enjoy the gray screen!', 'متت! استمتع بالشاشة الرمادية بقى!'],
     ['Back to the fountain! Walk of shame!', 'يلا على الفاونتن! مشية العار!'],
     ['You died! The ping was 999, right?', 'متت! البينج كان ٩٩٩ صح؟'],
-    ['You died! Do not worry, he will pay for that!', 'متت! متقلقش، هياخد على قفاه!']
+    ['You died! Do not worry, he will pay for that!', 'متت! متقلقش، هياخد على قفاه!'],
+    ['You died. Let us never speak of this again!', 'متت! خلينا منكلمش في الموضوع ده تاني!'],
+    ['You died! The minions are laughing at you!', 'متت! المينيونز نفسها بتضحك عليك!'],
+    ['Back to the lobby? No, back to the fountain!', 'راجع اللوبي؟ لأ، راجع الفاونتن!'],
+    ['You died. That was a donation, right?', 'متت! ده كان تبرع صح؟'],
+    ['You died! Even the turret is disappointed!', 'متت! حتى البرج زعلان منك!']
   ],
   allyDown: [
     ['Your boy is down. Stay safe!', 'صاحبك مات! اقعد تحت البرج بقى!'],
@@ -2742,21 +2803,117 @@ const SAY = {
     ['{champ} ult is back up — careful!', 'ألتي {champ} رجع خلاص — خد بالك!'],
     ['{champ} has their ult again! Play smart!', '{champ} معاه ألتي تاني! العب بذكاء!'],
     ['Ult is ready for {champ} — expect it!', 'ألتي {champ} جاهز خلاص — استنيه!']
+  ],
+  baronOurs: [
+    ['Baron is ours! Push like your life depends on it!', 'البارون بتاعنا! اغزو كأن حياتك متوقفة عليه!'],
+    ['We got Baron! Somebody hold the front line!', 'خدنا البارون! حد يمسك الصف الأمامي!'],
+    ['Baron secured! Their base is calling us!', 'البارون في الجيب! قاعدتهم بتنده علينا!'],
+    ['Baron down! Now walk in there and finish this!', 'البارون وقع! يلا ادخلوا خلصوا بقى!'],
+    ['Baron is ours! Thank the purple worm later!', 'البارون بتاعنا! اشكروا الدودة البنفسجي بعدين!']
+  ],
+  baronThem: [
+    ['They took Baron. Hide your kids, hide the base!', 'خدوا البارون! خبوا ولادكم وخبوا القاعدة!'],
+    ['Baron lost! Play safe and clear the waves!', 'البارون ضاع! العبوا آمن ونضّفوا الويڤات!'],
+    ['Enemy has Baron. Do not fight in the jungle!', 'العدو معاه بارون! متخانقوش في الجل!'],
+    ['They got Baron. Hug your turrets and pray!', 'خدوا البارون! اقعدوا تحت الأبراج وادعوا!'],
+    ['Baron gone! Keep your heads down for a minute!', 'البارون راح! انزلوا تحت دقيقة واحدة!']
+  ],
+  ace: [
+    ['ACE! Five for five! That was a team wipe!', 'ايس! خمسة من خمسة! مسحنا الفريق كله!'],
+    ['ACE! Clean sweep! Go end the game!', 'ايس! كنسنا كله! يلا خلصوا الجيم!'],
+    ['ACE! Somebody check if they are still okay!', 'ايس! حد يطمن عليهم لسه عايشين ولا لأ!'],
+    ['ACE! Everybody gets a gold star!', 'ايس! كل واحد فيكم ياخد نجمة!'],
+    ['ACE! That was a whole team delete button!', 'ايس! ضغطنا على زرار مسح الفريق كله!']
+  ],
+  shutdown: [
+    ['Shutdown! That big bounty was delicious!', 'شات داون! المكافأة الكبيرة دي كانت لذيذة!'],
+    ['Bounty collected! Best shopping spree ever!', 'خدنا الجائزة! أحلى شوبينج في حياتي!'],
+    ['Shut down! All that gold goes straight to me!', 'اتقفل! الجولد ده كله بيروحلي أنا على طول!'],
+    ['Shutdown! He was fed, now he is dinner!', 'شات داون! كان شبعان، ودلوقتي بقى عشا!'],
+    ['Ka-ching! Thank you for the gold, big guy!', 'كا-تشينج! شكرًا على الفلوس يا كبير!']
+  ],
+  gameStart: [
+    ['Good luck! Remember: farm first, blame later!', 'بالتوفيق! ومتنساش: فارم الأول، وعيّط بعدين!'],
+    ['Game on! Let us make them cry!', 'يلا بينا! نخليهم يعيطوا!'],
+    ['Good luck! Do not die in the first minute!', 'بالتوفيق! متمتش في أول دقيقة!'],
+    ['The game is starting! Lock in, my friend!', 'اللعبة بدأت! ركّز يا صاحبي!'],
+    ['Good luck! Hope your ping is as good as your aim!', 'بالتوفيق! أتمنى البينج يكون حلو زي تصويبك!']
+  ],
+  winEnd: [
+    ['Victory! That was beautiful, I am crying!', 'فوز! دي كانت حلوة لدرجة إني بعيط!'],
+    ['We won! Somebody bring me a trophy!', 'كسبنا! حد يجيبلي كأس!'],
+    ['Victory! GG! They might uninstall after that!', 'فوز! جيم جيم! شكلهم هيمسحوا اللعبة بعد دي!'],
+    ['We did it! Now go stretch your fingers!', 'عملناها! يلا افرد ضوابعك بقى!'],
+    ['Victory! Put this one on the fridge!', 'فوز! تتحط في التلاجة بقى!']
+  ],
+  loseEnd: [
+    ['Defeat! It is okay, we will blame the lag!', 'خسارة! متزعلش، هنحطها على النت!'],
+    ['We lost! Next game, new me!', 'خسرنا! الجيم الجاي، أنا جديد!'],
+    ['Defeat! Do not worry, their team got lucky!', 'خسارة! متقلقش، فريقهم جالهم حظ!'],
+    ['We lost! It is just one game, go drink some water!', 'خسرنا! دي ماتش واحدة، روح اشرب مية!'],
+    ['Defeat! Uninstall? No, run it back!', 'خسارة! تمسح اللعبة؟ لأ، العب تاني!']
   ]
 };
+/* per-line alt voice letters for each pool: b = loud commentator, c = sassy woman,
+   d = grumpy coach. Every line keeps its default-voice clip too and sayPick
+   alternates between the two. Alt clips are named p_kill_0_en_b_0.mp3. */
+const VOICE_ALT = {
+  kill: 'bcbdcbcdbdbcbcd',
+  double: 'bcbdb',
+  triple: 'bbbbb',
+  quadra: 'bbbbb',
+  penta: 'bbbbb',
+  firstBlood: 'bccbc',
+  enemyDown: 'ccccc',
+  death: 'cdcdccdcbcdcd',
+  allyDown: 'cccdd',
+  turretDown: 'bbbbb',
+  turretLost: 'ddddd',
+  dragonOurs: 'bbbbc',
+  dragonSoul: 'bbbbb',
+  dragonThem: 'ccccc',
+  missingOne: 'cdccd',
+  missingMany: 'cddcd',
+  junglerUlt: 'ddddd',
+  itemDone: 'dbdbd',
+  laneIncoming: 'cddcd',
+  laneNear: 'ccdcc',
+  farmBehind: 'dddddd',
+  dragonJg: 'bbdbb',
+  jgMissing: 'ddd',
+  dragon90: 'ddd',
+  dragon60: 'ddd',
+  dragon30: 'ddd',
+  baron90: 'ddd',
+  baron60: 'ddd',
+  baron30: 'ddd',
+  wardSoon: 'ddd',
+  goldShop: 'ddd',
+  threatTop: 'ccd',
+  ultReady: 'ccc',
+  baronOurs: 'bbbbc',
+  baronThem: 'ccccc',
+  ace: 'bbbbb',
+  shutdown: 'bcbcd',
+  gameStart: 'bdbdb',
+  winEnd: 'bbbcb',
+  loseEnd: 'cdcdc'
+};
 const sayLast = {};
+const sayVarLast = {};
 /* every line has a pre-recorded clip per language (made by tools/make_voice.py);
    lines with names or numbers are a few clips played back to back */
 const VOICE_V = '__RIFT_VER__';
-function voiceClips(pool, i, vars){
+function voiceClips(pool, i, vars, voice){
   const tmpl = SAY[pool][i][isAr() ? 1 : 0];
   const lg = isAr() ? 'ar' : 'en';
   const parts = tmpl.split(/\{[a-z]+\}/);
   const tags = tmpl.match(/\{[a-z]+\}/g) || [];
   const out = [];
+  const vname = voice ? '_' + voice : '';
   const add = (u) => out.push(u + '?v=' + VOICE_V);
   for (let k = 0; k < parts.length; k++){
-    if (parts[k].trim()) add('/voice/p_' + pool.toLowerCase() + '_' + i + '_' + lg + '_' + k + '.mp3');
+    if (parts[k].trim()) add('/voice/p_' + pool.toLowerCase() + '_' + i + '_' + lg + vname + '_' + k + '.mp3');
     const tag = tags[k];
     if (!tag) continue;
     const name = tag.slice(1, -1);
@@ -2779,7 +2936,14 @@ function sayPick(pool, vars){
   sayLast[pool] = i;
   let text = arr[i][isAr() ? 1 : 0];
   if (vars) for (const k in vars) text = text.split('{' + k + '}').join(vars[k]);
-  return {text: text, clips: voiceClips(pool, i, vars)};
+  const alt = (VOICE_ALT[pool] || '')[i] || '';
+  let voice = '';
+  if (alt){
+    voice = Math.random() < 0.5 ? '' : alt;
+    if (voice === sayVarLast[pool]) voice = voice ? '' : alt;
+    sayVarLast[pool] = voice;
+  }
+  return {text: text, clips: voiceClips(pool, i, vars, voice)};
 }
 function sayLine(pool, vars){
   const p = sayPick(pool, vars);
@@ -2997,9 +3161,11 @@ function showFinish(s){
   if (win){
     finStop = fireworks($('fw'));
     sfx.victory();
+    sayLine('winEnd');
   } else if (lose){
     finStop = sadFaces($('finFaces'));
-    sfx.death();
+    sfx.trombone();
+    sayLine('loseEnd');
   }
   if (wasHidden) $('finStats').focus({preventScroll: true});
 }
@@ -3043,20 +3209,33 @@ function funEvents(s){
   const threatId = s.threat_top ? s.threat_top.id : null;
   const wardId = s.ward_remind ? s.ward_remind.id : null;
   const shopId = s.shop_ready ? s.shop_ready.id : null;
+  const tal = (s.objectives && s.objectives.tally) || {};
+  const baronUs = tal.barons_us || 0;
+  const baronThem = tal.barons_them || 0;
+  const foes = s.enemies_full || [];
+  const allDead = foes.length >= 5 && foes.every(c => c.dead);
 
   // first state of a game (or a restart) only sets the baseline — never celebrates
   if (!seen || gt < seen.t - 10 || me.kills < seen.kills || me.deaths < seen.deaths){
+    const firstEver = !seen;
     seen = {t: gt, kills: me.kills, deaths: me.deaths, killId: killId, deathId: deathId,
             fbId: fbId, turretId: turretId, allyId: allyId, enemyId: enemyId, drakeId: drakeId,
             itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId,
-            threatId: threatId, wardId: wardId, shopId: shopId};
+            threatId: threatId, wardId: wardId, shopId: shopId,
+            baronUs: baronUs, baronThem: baronThem, allDead: allDead};
     wasDead = !!me.dead;
+    if (!s.result && gt > 0 && gt <= 90 && (firstEver || gt < 60)){
+      const line = sayLine('gameStart');
+      showParty('good', '🎮', t('GOOD LUCK!'), line, 2800);
+      sfx.jingle();
+    }
     return;
   }
   seen.t = gt;
   seen.kills = me.kills;
   seen.deaths = me.deaths;
   const fbNow = !!(s.first_blood && s.first_blood.mine && fbId !== seen.fbId);
+  const streakNow = (killId != null && killId !== seen.killId && s.last_kill) ? Math.max(1, s.last_kill.streak || 1) : 0;
   let minePop = null;
 
   if (itemId != null && itemId !== seen.itemId){
@@ -3126,7 +3305,7 @@ function funEvents(s){
     const line = sayLine('goldShop');
     showParty('good', '💰', t('GOLD READY'),
       t('You are holding {0} gold — back and buy', Math.round(sr.gold)) + ' — ' + line, 3200);
-    sfx.item();
+    sfx.coin();
   }
 
   if (nearId != null && nearId !== seen.nearId){
@@ -3156,11 +3335,14 @@ function funEvents(s){
     const killer = String(x.killer || '').split('#')[0].replace(/ Bot$/, '');
     const back = x.respawn ? t(' · back in {0}s', x.respawn) : '';
     if (mineKill && !fbNow){
-      const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
+      const row = foes.find(c => String(c.champion || '') === champ);
+      const sd = !!(row && row.fed && n === 1);
+      const pool = sd ? 'shutdown'
+        : n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
       const pick = sayPick(pool);
-      minePop = {id: enemyId, text: pick.text, clips: pick.clips};
-      showParty('kill', '', n >= 2 ? t(MULTI[n]) : t('ELIMINATED'),
-                t('{0} is down. ', champ) + pick.text, n >= 2 ? 2900 : 2400, champ);
+      minePop = {id: enemyId, text: pick.text, clips: pick.clips, shutdown: sd};
+      showParty('kill', '', sd ? t('SHUTDOWN!') : n >= 2 ? t(MULTI[n]) : t('ELIMINATED'),
+                t('{0} is down. ', champ) + pick.text, sd || n >= 2 ? 2900 : 2400, champ);
     } else if (!mineKill){
       const base = (killer ? t('Killed by {0}', killer) : t('They went down')) + back;
       const line = sayLine('enemyDown');
@@ -3175,7 +3357,8 @@ function funEvents(s){
     const face = n >= 4 ? '🤩' : n >= 2 ? '😄' : '😃';
     if (!fbNow){
       const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
-      const pick = (minePop && minePop.id === killId) ? minePop : sayPick(pool);
+      const pop = (minePop && minePop.id === killId) ? minePop : null;
+      const pick = pop || sayPick(pool);
       // enemy block above already announced this same (or a newer) kill, with his portrait
       if (!(enemyId != null && killId <= enemyId)){
         showParty('kill', face, t(MULTI[n] || 'GOOD JOB!'),
@@ -3183,6 +3366,8 @@ function funEvents(s){
                   n >= 3 ? 2900 : 2400);
       }
       sfx.kill(n);
+      if (pop && pop.shutdown) sfx.coin();
+      if (n >= 5) sfx.airhorn();
       bump($('kUs'));
       speak(pick.text, pick.text, pick.clips);
     }
@@ -3201,13 +3386,40 @@ function funEvents(s){
     const line = sayLine('death');
     showParty('death', '😢', t('OUCH'), t('Taken down by {0}', killer) + back + ' — ' + line, 2800);
     sfx.death();
+    sfx.womp();
   } else if (me.dead && !wasDead){
     const line = sayLine('death');
     showParty('death', '😢', t('YOU DIED'),
               t('Respawn in {0}s — watch the map.', Math.ceil(me.respawn || 0)) + ' — ' + line, 2800);
     sfx.death();
+    sfx.womp();
   }
   wasDead = !!me.dead;
+
+  if (!s.result && allDead && !seen.allDead){
+    const line = sayLine('ace');
+    showParty('kill', '🏆', t('ACE!'), line, 3400);
+    if (streakNow < 5) sfx.airhorn();
+  }
+  seen.allDead = allDead;
+
+  if (!s.result && (baronUs !== seen.baronUs || baronThem !== seen.baronThem)){
+    const gotUs = baronUs > seen.baronUs;
+    const gotThem = baronThem > seen.baronThem;
+    seen.baronUs = baronUs;
+    seen.baronThem = baronThem;
+    if (gotUs && !gotThem){
+      const line = sayLine('baronOurs');
+      showParty('kill', '👑', t('BARON!'),
+                t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
+      sfx.fanfare();
+    } else if (gotThem && !gotUs){
+      const line = sayLine('baronThem');
+      showParty('death', '👑', t('BARON LOST'),
+                t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
+      sfx.trombone();
+    }
+  }
 
   if (allyId != null && allyId !== seen.allyId){
     seen.allyId = allyId;

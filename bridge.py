@@ -48,7 +48,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.8.1"
+APP_VERSION = "0.8.2"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
