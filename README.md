@@ -1,12 +1,13 @@
 # Rift Live
 
-**A second screen for League of Legends** — live stats, timers, coaching tips, minimap mirror and loud voice callouts on your phone, tablet, TV and PC. English and Egyptian Arabic.
+**A second screen for League of Legends** — live stats, timers, coaching tips, minimap mirror, loud voice callouts and after-match analytics on your phone, tablet, TV and PC. English and Egyptian Arabic.
 
 [![Rift Live on PC/TV](docs/screenshots/desktop.jpg)](docs/screenshots/desktop.jpg)
 
 <p>
-  <img src="docs/screenshots/phone-en.jpg" alt="Rift Live on phone, English" width="49%">
-  <img src="docs/screenshots/phone-ar.jpg" alt="Rift Live on phone, Arabic" width="49%">
+  <img src="docs/screenshots/phone-en.jpg" alt="Rift Live on phone, English" width="32%">
+  <img src="docs/screenshots/themes.jpg" alt="Themes: Hextech Gold, Neon Purple, AMOLED Black" width="32%">
+  <img src="docs/screenshots/phone-ar.jpg" alt="Rift Live on phone, Arabic" width="32%">
 </p>
 
 > Arabic README: [README.ar.md](README.ar.md)  
@@ -18,7 +19,12 @@
 - **Team & objectives** — kills, both rosters, Dragon / Baron / Herald / Blue / Red timers, turrets and grubs tally.
 - **Items & enemy timers** — what you and your opponent have built, plus tappable summoner-spell timers ("tap when used").
 - **What to do** — short coaching tips that change with the game state (push, reset, ward, dragon, farm…).
-- **Voice callouts (English + Egyptian Arabic)** — kills, multikills, deaths, objectives, finished enemy items, missing enemies and more. Every line ships as a small bundled recording, so voice works even on devices with no TTS engine. Press **SND** to mute/unmute.
+- **Enemy ult tracker & teamfight readiness** — tap an enemy's **R** button in *Enemy timers* when they cast their ultimate: it starts a cooldown estimate (ring + timer, red when nearly back) and calls it out when it is up again. The readiness card shows alive teammates, the next objective with an animated countdown ring, and the tracked spells that are ready.
+- **Enemy threats & gold lead** — enemies who are fed are marked with a 🔥, and the most dangerous enemy gets a warning. A small graph shows the estimated team gold lead over the match.
+- **Objective prep & shopping** — vision and prep reminders at 90 / 60 / 30 seconds before Dragon and Baron, a call when you have enough gold to shop, and a louder "you are falling behind on farm" warning.
+- **Voice callouts (English + Egyptian Arabic)** — kills, multikills, deaths, objectives, finished enemy items, missing enemies and more, plus Egyptian Arabic coach lines (missing jungler, 30s to Dragon, enough gold to shop, behind on farm, strongest enemy). Every line ships as a small bundled recording, so voice works even on devices with no TTS engine. Press **SND** to mute/unmute.
+- **After-match analytics** — the finish screen shows your match score out of 100. Open **Stats & history** from the menu: games, win rate, average/best score, performance trend, personal records, most-played champions, improvement, and a per-match breakdown with CS, gold and team gold lead graphs. History is stored on your PC only and can be cleared with two taps.
+- **Look & feel** — open the menu (☰): switch themes (Default, Hextech Gold, Neon Purple, AMOLED Black), show/hide dashboard widgets, toggle animated champion portraits, enter fullscreen gaming mode, or pop out a small always-on-top PC mini window.
 - **Smart warnings from the minimap**
   - enemy heading into your lane, or standing right outside it;
   - enemy jungler spotted at (or walking into) the dragon pit before it spawns;
@@ -32,13 +38,13 @@
 | --- | --- |
 | ![Dragon warning](docs/screenshots/dragon-alert.jpg) | ![Farm warning](docs/screenshots/farm-alert.jpg) |
 
+| Look & feel | Stats & history | Match breakdown |
+| --- | --- | --- |
+| <img src="docs/screenshots/look.jpg" alt="Look and feel menu" width="100%"> | <img src="docs/screenshots/stats.jpg" alt="Stats and history" width="100%"> | <img src="docs/screenshots/match.jpg" alt="Match detail with charts" width="100%"> |
+
 | Update icon | Updating |
 | --- | --- |
 | ![Update icon](docs/screenshots/update-icon.jpg) | ![Update ready](docs/screenshots/update.jpg) |
-
-<p>
-  <img src="docs/screenshots/phone-portrait.jpg" alt="Rift Live on phone, portrait" width="32%">
-</p>
 
 ## How it works
 
@@ -114,7 +120,7 @@ Android app (optional, only if you change `android/`): see `android/build.sh` �
 
 ## Privacy
 
-Everything stays on your local network. There are no accounts, no analytics, no telemetry and no cloud server. The bridge only talks to `127.0.0.1:2999` (Riot's local API), `ddragon.leagueoflegends.com` (art assets) and `api.github.com` (update check).
+Everything stays on your local network. There are no accounts, no analytics, no telemetry and no cloud server. Match history and settings stay on your own devices (`%LOCALAPPDATA%\Rift Live\history.json` on the PC, browser storage for themes and widget choices). The bridge only talks to `127.0.0.1:2999` (Riot's local API), `ddragon.leagueoflegends.com` (art assets) and `api.github.com` (update check).
 
 ## License / disclaimer
 

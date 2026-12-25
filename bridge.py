@@ -48,7 +48,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
@@ -324,16 +324,40 @@ def fetch_raw():
                 _item_reset()
                 _farm_reset()
                 _mw_reset()
+                _gold_reset()
+                _threat_reset()
+                _vision_reset()
+                _shop_reset()
+                _HIST["last_key"] = None
                 if any(v is not None for v in _CAMPS.values()) or _HERALD is not None:
                     clear_camps()
             LAST_GAME_TIME = gt
             state = build_state(raw)
             if state.get("result"):
+                rec = record_match(state)
+                mr = {"score": rec.get("score"), "parts": rec.get("parts")} if rec else None
+                if mr is None:
+                    prev = LAST_RESULT if isinstance(LAST_RESULT, dict) else None
+                    if (prev and str(prev.get("result_id")) == str(state.get("result_id"))
+                            and prev.get("match_rec")):
+                        mr = prev["match_rec"]
+                if mr is None:
+                    me0 = state.get("me") or {}
+                    dur0 = int(round(_n((state.get("game") or {}).get("time"))))
+                    for m in reversed(load_history().get("matches") or []):
+                        if (str(m.get("result_id")) == str(state.get("result_id"))
+                                and m.get("champion") == me0.get("champion")
+                                and abs(int(m.get("duration") or 0) - dur0) <= 15):
+                            mr = {"score": m.get("score"), "parts": m.get("parts")}
+                            break
+                if mr is not None:
+                    state["match_rec"] = mr
                 LAST_RESULT = {"result": state["result"],
                                "result_id": state.get("result_id"),
                                "me": state.get("me"),
                                "game": state.get("game"),
                                "score": state.get("score"),
+                               "match_rec": mr,
                                "ended_at": time.time()}
                 save_last_result()
             elif LAST_RESULT and gt < 120:
@@ -587,6 +611,90 @@ def warm_icons(champs):
             missing.append(c)
     if missing:
         threading.Thread(target=lambda: [ensure_icon(c) for c in missing], daemon=True).start()
+
+
+ULT_DIR = os.path.join(CACHE, "ultcd")
+ULT_RETRY = 60.0
+_ult_lock = threading.Lock()
+_ult_fail = {}
+_ult_mem = {}
+_ult_warm_at = 0.0
+
+
+def get_ult_cd(champ):
+    """Base cooldown of the champion's ultimate per rank (Data Dragon), or None."""
+    key = _icon_key(champ)
+    if not key:
+        return None
+    if key in _ult_mem:
+        return _ult_mem[key]
+    try:
+        path = os.path.join(ULT_DIR, key + ".json")
+        if os.path.getsize(path) > 0:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            cd = [float(x) for x in (data.get("cooldown") or [])
+                  if isinstance(x, (int, float))]
+            if cd:
+                _ult_mem[key] = cd
+                return cd
+    except Exception:
+        pass
+    return None
+
+
+def ensure_ult_cd(champ):
+    """Download the champion's spell list once and keep the R cooldowns."""
+    key = _icon_key(champ)
+    if not key or get_ult_cd(champ) is not None:
+        return
+    if not isinstance(_dd.get("__version__"), str):
+        load_ddragon()
+    version = _dd.get("__version__") if isinstance(_dd.get("__version__"), str) else ""
+    if not version:
+        return
+    with _ult_lock:
+        last = _ult_fail.get(key)
+        if last is not None and time.time() - last < ULT_RETRY:
+            return
+        _ult_fail[key] = time.time()
+    try:
+        os.makedirs(ULT_DIR, exist_ok=True)
+        url = "%s/cdn/%s/data/en_US/champion/%s.json" % (DDRAGON, version, key)
+        with urllib.request.urlopen(url, timeout=15) as r:
+            data = json.load(r)
+        champs = data.get("data") or {}
+        entry = champs.get(key) or next(iter(champs.values()), None) or {}
+        spells = entry.get("spells") or []
+        cd = []
+        if len(spells) >= 4:
+            cd = [float(x) for x in (spells[3].get("cooldown") or [])
+                  if isinstance(x, (int, float))]
+        if cd:
+            with open(os.path.join(ULT_DIR, key + ".json"), "w", encoding="utf-8") as f:
+                json.dump({"champion": champ, "id": key, "cooldown": cd}, f)
+            _ult_mem[key] = cd
+            with _ult_lock:
+                _ult_fail.pop(key, None)
+    except Exception:
+        pass
+
+
+def warm_ult_cd(champs):
+    """Fetch missing ultimate cooldown tables in the background."""
+    global _ult_warm_at
+    now = time.time()
+    if now - _ult_warm_at < 10:
+        return
+    _ult_warm_at = now
+    missing = []
+    for c in {c for c in champs if c}:
+        key = _icon_key(c)
+        if key and not os.path.exists(os.path.join(ULT_DIR, key + ".json")):
+            missing.append(c)
+    if missing:
+        threading.Thread(target=lambda: [ensure_ult_cd(c) for c in missing],
+                         daemon=True).start()
 
 
 # ------------------------------------------------------- champion select (LCU)
@@ -908,6 +1016,19 @@ def build_state(raw):
     state["team"] = roster
     warm_icons([c["champion"] for c in roster] +
                [c["champion"] for c in state["enemies_full"]])
+    warm_ult_cd([c["champion"] for c in state["enemies_full"]])
+    streaks = {}
+    for e in events:
+        if e.get("EventName") == "Multikill":
+            k = e.get("KillerName") or ""
+            if k:
+                streaks[k] = max(streaks.get(k, 0), int(_n(e.get("KillStreak"))))
+    for c in state["enemies_full"]:
+        c["ult_cd"] = get_ult_cd(c["champion"])
+        sn_c = c.get("summoner") or ""
+        c["streak"] = max(streaks.get(sn_c, 0), streaks.get(_game_name(sn_c), 0))
+    threats = _threat_scores(state)
+    state["threats"] = threats
 
     opp = None
     if lane:
@@ -920,6 +1041,7 @@ def build_state(raw):
     if opp is not None:
         oc = _player_card(opp)
         oc["lane"] = lane
+        oc["ult_cd"] = get_ult_cd(oc["champion"])
         state["opponent"] = oc
         state["diff"] = {
             "cs": me_card["cs"] - oc["cs"],
@@ -1069,6 +1191,10 @@ def build_state(raw):
     state["dragon_jg"] = _dragon_watch(state, game_time)
     state["farm_behind"] = _farm_watch(state, game_time)
     state["last_enemy_item"] = _item_watch(state, game_time)
+    state["gold_series"] = {"step": GOLD_STEP, "pts": _gold_sample(state, game_time)}
+    state["ward_remind"] = _vision_watch(state, game_time)
+    state["shop_ready"] = _shop_watch(state, game_time)
+    state["threat_top"] = _threat_watch(state, game_time, threats)
     return state
 
 
@@ -1194,6 +1320,198 @@ def _farm_watch(state, game_time, now=None):
                          "csm": round(csm, 1), "opponent": (opp or {}).get("champion", ""),
                          "time": round(game_time, 1)}
     return _FARM["last"]
+
+
+# ------------------------------------------------- live extras (0.8.0)
+
+# Team gold is an estimate (the API only gives exact gold for the local
+# player), so the graph is labelled as an estimate wherever it shows up.
+GOLD_STEP = 15
+GOLD_KEEP = 260
+_GOLD = {"pts": [], "last_t": -1e9}
+_GOLD_LOCK = threading.Lock()
+
+
+def _gold_reset():
+    with _GOLD_LOCK:
+        _GOLD["pts"] = []
+        _GOLD["last_t"] = -1e9
+
+
+def _gold_sample(state, game_time):
+    """One [time, us_gold, them_gold, my_cs, my_gold] point every GOLD_STEP seconds."""
+    with _GOLD_LOCK:
+        if game_time < _GOLD["last_t"] - 5 or game_time > _GOLD["last_t"] + 120:
+            _GOLD["pts"] = []
+            _GOLD["last_t"] = -1e9
+        if game_time - _GOLD["last_t"] >= GOLD_STEP - 0.5:
+            team = state.get("team") or []
+            foes = state.get("enemies_full") or []
+            us = sum(int(c.get("gold_est") or 0) for c in team)
+            them = sum(int(c.get("gold_est") or 0) for c in foes)
+            me = state.get("me") or {}
+            if us or them:
+                _GOLD["last_t"] = game_time
+                _GOLD["pts"].append([int(round(game_time)), us, them,
+                                     int(me.get("cs") or 0),
+                                     int(me.get("gold_est") or 0)])
+                if len(_GOLD["pts"]) > GOLD_KEEP:
+                    del _GOLD["pts"][:len(_GOLD["pts"]) - GOLD_KEEP]
+        return [list(p) for p in _GOLD["pts"]]
+
+
+THREAT_MIN = 32.0       # threat score from which the strongest enemy gets called out
+THREAT_COOLDOWN = 60    # seconds between threat callouts
+_THREAT = {"seq": 0, "last": None, "at": 0.0, "top": None, "tier": -1}
+
+
+def _threat_reset():
+    _THREAT.update({"seq": 0, "last": None, "at": 0.0, "top": None, "tier": -1})
+
+
+def _threat_scores(state):
+    """Rank enemies by how dangerous their game looks so far; mark the fed one.
+
+    Kills and multi-kill streaks weigh most, then level, farm and assists;
+    deaths pull the score down a little. It is a highlight for the enemy who
+    is actually carrying, not a win probability.
+    """
+    out = []
+    for c in state.get("enemies_full") or []:
+        k, a, d = c.get("kills", 0), c.get("assists", 0), c.get("deaths", 0)
+        score = (k * 3.0 + a * 0.8 + c.get("level", 0) * 1.5
+                 + c.get("cs", 0) * 0.05 + c.get("streak", 0) * 2.0 - d * 0.5)
+        out.append({"champion": c.get("champion") or "",
+                    "position": c.get("position") or "",
+                    "kills": k, "deaths": d, "assists": a,
+                    "level": c.get("level", 0), "cs": c.get("cs", 0),
+                    "streak": c.get("streak", 0), "score": round(score, 1),
+                    "dead": bool(c.get("dead")), "rank": 0, "fed": False})
+    out.sort(key=lambda x: -x["score"])
+    for i, t in enumerate(out):
+        t["rank"] = i + 1
+        t["fed"] = bool(i == 0 and t["score"] >= THREAT_MIN)
+    by_champ = {t["champion"]: t for t in out}
+    for c in state.get("enemies_full") or []:
+        t = by_champ.get(c.get("champion"))
+        if t:
+            c["threat"] = t["score"]
+            c["threat_rank"] = t["rank"]
+            c["fed"] = t["fed"]
+    return out
+
+
+def _threat_watch(state, game_time, threats, now=None):
+    """Call out the strongest enemy when that changes or he gets scarier."""
+    if state.get("status") != "in_game" or state.get("result") or game_time < 180:
+        return _THREAT["last"]
+    if not threats:
+        return _THREAT["last"]
+    top = next((t for t in threats if not t["dead"]), threats[0])
+    now = time.time() if now is None else now
+    tier = int(top["score"] // 12)
+    prev_top, prev_tier = _THREAT["top"], _THREAT["tier"]
+    if prev_top is None:
+        _THREAT["top"], _THREAT["tier"] = top["champion"], tier
+        return _THREAT["last"]
+    changed = top["champion"] != prev_top
+    grew = top["champion"] == prev_top and tier > prev_tier
+    if (changed or grew) and top["score"] >= THREAT_MIN and now - _THREAT["at"] >= THREAT_COOLDOWN:
+        _THREAT["seq"] += 1
+        _THREAT["at"] = now
+        _THREAT["last"] = {"id": _THREAT["seq"], "champion": top["champion"],
+                           "position": top["position"], "score": top["score"],
+                           "time": round(game_time, 1)}
+    _THREAT["top"], _THREAT["tier"] = top["champion"], tier
+    return _THREAT["last"]
+
+
+WARD_WINDOW = 50        # remind when the objective spawns within this many seconds
+WARD_QUIET = 90         # ...and the team has placed no new vision for this long
+WARD_COOLDOWN = 120
+_VISION = {"seq": 0, "last": None, "sum": None, "grow_t": 0.0,
+           "done": {}, "prev": {}, "at": {}}
+
+
+def _vision_reset():
+    _VISION.update({"seq": 0, "last": None, "sum": None, "grow_t": 0.0,
+                    "done": {}, "prev": {}, "at": {}})
+
+
+def _vision_watch(state, game_time, now=None):
+    """Nudge to place a ward when dragon/baron is about to spawn and the
+    team's vision score (the only vision signal the API exposes) has not
+    moved for WARD_QUIET seconds."""
+    if (state.get("status") != "in_game" or state.get("result")
+            or state.get("aram")):
+        return _VISION["last"]
+    me = state.get("me") or {}
+    if me.get("dead"):
+        return _VISION["last"]
+    total = 0.0
+    for c in state.get("team") or []:
+        try:
+            total += float(c.get("vision") or 0)
+        except (TypeError, ValueError):
+            pass
+    if _VISION["sum"] is None or total < _VISION["sum"] - 0.5:
+        _VISION["sum"] = total
+        _VISION["grow_t"] = game_time
+    elif total > _VISION["sum"] + 0.5:
+        _VISION["sum"] = total
+        _VISION["grow_t"] = game_time
+    now = time.time() if now is None else now
+    obj = state.get("objectives") or {}
+    for key in ("dragon", "baron"):
+        d = obj.get(key) or {}
+        if d.get("up"):
+            _VISION["prev"][key] = 0
+            continue
+        nxt = int(max(0, _n(d.get("next_in"))))
+        prev = _VISION["prev"].get(key)
+        if prev is not None and nxt > prev + 20:
+            _VISION["done"].pop(key, None)
+        _VISION["prev"][key] = nxt
+        if not (0 < nxt <= WARD_WINDOW) or _VISION["done"].get(key):
+            continue
+        if game_time - _VISION["grow_t"] < WARD_QUIET:
+            continue
+        if key in _VISION["at"] and now - _VISION["at"][key] < WARD_COOLDOWN:
+            continue
+        _VISION["seq"] += 1
+        _VISION["at"][key] = now
+        _VISION["done"][key] = True
+        _VISION["last"] = {"id": _VISION["seq"], "objective": key,
+                           "label": d.get("label") or key.title(),
+                           "next_in": nxt, "time": round(game_time, 1)}
+    return _VISION["last"]
+
+
+SHOP_GOLD = 1800        # unspent gold from which "you can go shop" is worth saying
+SHOP_COOLDOWN = 120
+SHOP_START = 300
+_SHOP = {"seq": 0, "last": None, "at": 0.0}
+
+
+def _shop_reset():
+    _SHOP.update({"last": None, "at": 0.0})
+
+
+def _shop_watch(state, game_time, now=None):
+    """Nudge when the player is walking around with enough unspent gold to buy."""
+    if state.get("status") != "in_game" or state.get("result"):
+        return _SHOP["last"]
+    me = state.get("me") or {}
+    gold = _n(me.get("gold"))
+    if me.get("dead") or game_time < SHOP_START or gold < SHOP_GOLD:
+        return _SHOP["last"]
+    now = time.time() if now is None else now
+    if now - _SHOP["at"] >= SHOP_COOLDOWN:
+        _SHOP["seq"] += 1
+        _SHOP["at"] = now
+        _SHOP["last"] = {"id": _SHOP["seq"], "gold": int(gold),
+                         "time": round(game_time, 1)}
+    return _SHOP["last"]
 
 
 def _gank_watch(state, game_time, now=None):
@@ -1944,6 +2262,352 @@ def _champ_tips(tips, state, game_time):
                       "لسه مغيّرتش البوتس — سرعة الحركة بتنجيك أكتر من 15 دمج زيادة."))
 
 
+# ------------------------------------------------------------ match history
+
+HISTORY_LOCK = threading.Lock()
+_HIST = {"last_key": None}
+
+
+def _history_file():
+    env = os.environ.get("RIFT_HISTORY", "").strip()
+    if env:
+        return env
+    if MOCK:
+        return os.path.join(CACHE, "history_mock.json")
+    base = os.environ.get("LOCALAPPDATA") if os.name == "nt" else ""
+    if base:
+        return os.path.join(base, "Rift Live", "history.json")
+    return os.path.join(CACHE, "history.json")
+
+
+def load_history():
+    try:
+        with open(_history_file(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and isinstance(data.get("matches"), list):
+            return data
+    except Exception:
+        pass
+    return {"version": 1, "matches": []}
+
+
+def clear_history():
+    with HISTORY_LOCK:
+        try:
+            path = _history_file()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "matches": []}, f)
+            _HIST["last_key"] = None
+            return True
+        except Exception:
+            return False
+
+
+def _match_score(me, result, game, aram=False):
+    """0-100 performance score with its breakdown, from the finished game.
+
+    KDA 30, farming 25 (role-aware CS/min target), kill participation 15,
+    vision 10 and the result 20 for a win / 5 for a loss.
+    """
+    k = int(me.get("kills", 0))
+    d = int(me.get("deaths", 0))
+    a = int(me.get("assists", 0))
+    mins = max(_n(game.get("time")) / 60.0, 1.0)
+    kda = (k + a) / max(1, d)
+    csm = int(me.get("cs", 0)) / mins
+    kp = _n(me.get("kp"))
+    vpm = _n(me.get("vision_per_min"))
+    pos = (me.get("position") or "").upper()
+    if aram:
+        cs_target = 4.5
+    elif pos == "UTILITY":
+        cs_target = 2.0
+    elif pos == "JUNGLE":
+        cs_target = 6.0
+    else:
+        cs_target = 7.5
+
+    def clamp01(x):
+        return max(0.0, min(1.0, x))
+
+    parts = {
+        "kda": round(30.0 * clamp01(kda / 4.0), 1),
+        "farm": round(25.0 * clamp01(csm / cs_target), 1),
+        "kp": round(15.0 * clamp01(kp / 60.0), 1),
+        "vision": round(10.0 * clamp01(vpm / 0.8), 1),
+        "result": 20.0 if result == "win" else 5.0 if result == "lose" else 10.0,
+    }
+    total = int(round(sum(parts.values())))
+    return max(0, min(100, total)), parts
+
+
+def _team_rows(cards):
+    return [{"champion": c.get("champion") or "", "kills": c.get("kills", 0),
+             "deaths": c.get("deaths", 0), "assists": c.get("assists", 0),
+             "cs": c.get("cs", 0), "gold_est": c.get("gold_est", 0)}
+            for c in cards]
+
+
+def record_match(state):
+    """Save one finished game to the local history file (once per game)."""
+    res = state.get("result")
+    if not res:
+        return None
+    me = state.get("me") or {}
+    game = state.get("game") or {}
+    champ = me.get("champion") or ""
+    dur = int(round(_n(game.get("time"))))
+    rid = state.get("result_id")
+    key = "%s|%s|%d|%s" % (rid, champ, dur, res)
+    with HISTORY_LOCK:
+        if _HIST["last_key"] == key:
+            return None
+        data = load_history()
+        matches = data.get("matches") or []
+        if matches:
+            last = matches[-1]
+            # bridge restarted mid-game: the last saved game must not double-save
+            if (str(last.get("result_id")) == str(rid) and last.get("champion") == champ
+                    and abs(int(last.get("duration") or 0) - dur) <= 15
+                    and last.get("result") == res
+                    and time.time() - float(last.get("at") or 0) < 180):
+                _HIST["last_key"] = key
+                return None
+        try:
+            score, parts = _match_score(me, res, game, bool(state.get("aram")))
+        except Exception:
+            score, parts = 0, {}
+        obj = state.get("objectives") or {}
+        rec = {
+            "key": key,
+            "at": time.time(),
+            "result": res,
+            "result_id": rid,
+            "mode": "ARAM" if state.get("aram") else (game.get("mode") or "CLASSIC"),
+            "champion": champ,
+            "side": state.get("side"),
+            "duration": dur,
+            "score": score,
+            "parts": parts,
+            "kills": me.get("kills", 0), "deaths": me.get("deaths", 0),
+            "assists": me.get("assists", 0),
+            "kda": round((me.get("kills", 0) + me.get("assists", 0))
+                         / max(1, me.get("deaths", 0)), 2),
+            "cs": me.get("cs", 0),
+            "cs_per_min": round(me.get("cs", 0) / max(dur / 60.0, 1.0), 2),
+            "gold": me.get("gold_est") or me.get("gold") or 0,
+            "vision": me.get("vision", 0),
+            "vision_per_min": round(_n(me.get("vision")) / max(dur / 60.0, 1.0), 2),
+            "kp": me.get("kp", 0),
+            "level": me.get("level", 0),
+            "position": me.get("position") or "",
+            "items": me.get("items") or [],
+            "spells": me.get("spells") or [],
+            "keystone": me.get("keystone") or "",
+            "scoreline": state.get("score") or {},
+            "tally": obj.get("tally") or {},
+            "team": _team_rows(state.get("team") or []),
+            "enemies": _team_rows(state.get("enemies_full") or []),
+            "series": [list(p) for p in
+                       ((state.get("gold_series") or {}).get("pts") or [])],
+        }
+        matches.append(rec)
+        if len(matches) > 500:
+            matches = matches[-500:]
+        try:
+            path = _history_file()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "matches": matches}, f)
+            os.replace(tmp, path)
+            _HIST["last_key"] = key
+        except Exception:
+            pass
+        return rec
+
+
+# --------------------------------------------------------- PC mini companion
+
+_COMPANION = {"proc": None}
+PORT = 8080
+
+
+def open_companion():
+    """Start the small always-on-top desktop window in its own process."""
+    try:
+        if _COMPANION["proc"] is not None and _COMPANION["proc"].poll() is None:
+            return {"ok": True, "already": True}
+        if getattr(sys, "frozen", False):
+            cmd = [sys.executable, "--companion", "--port", str(PORT)]
+        else:
+            cmd = [sys.executable, os.path.abspath(__file__), "--companion",
+                   "--port", str(PORT)]
+        flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+        _COMPANION["proc"] = subprocess.Popen(
+            cmd, creationflags=flags, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}
+
+
+def companion_window(port):
+    """Compact always-on-top window showing the live game at a glance.
+
+    It only reads this bridge's own /state endpoint; nothing touches the game.
+    """
+    import tkinter as tk
+    import webbrowser
+    url = "http://127.0.0.1:%d/state" % port
+    BG, LINE = "#0b0f14", "#243040"
+    TEXT, DIM, GOOD, BAD, WARN, ACC = ("#e8eef7", "#8b9bb0", "#3ddc97",
+                                       "#ff5d5d", "#ffc857", "#6ea8fe")
+    root = tk.Tk()
+    root.title("Rift Live Mini")
+    root.overrideredirect(True)
+    root.attributes("-topmost", True)
+    root.configure(bg=BG)
+    W, H = 318, 172
+    sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+    root.geometry("%dx%d+%d+%d" % (W, H, max(0, sw - W - 24), max(0, sh - H - 70)))
+    frame = tk.Frame(root, bg=BG, highlightbackground=LINE, highlightthickness=1)
+    frame.pack(fill="both", expand=True)
+    top = tk.Frame(frame, bg=BG)
+    top.pack(fill="x", padx=10, pady=(7, 0))
+    brand = tk.Label(top, text="RIFT LIVE", bg=BG, fg=ACC,
+                     font=("Segoe UI", 8, "bold"))
+    brand.pack(side="left")
+    status = tk.Label(top, text="…", bg=BG, fg=DIM, font=("Segoe UI", 8))
+    status.pack(side="left", padx=(8, 0))
+    close = tk.Label(top, text="✕", bg=BG, fg=DIM, font=("Segoe UI", 9),
+                     cursor="hand2")
+    close.pack(side="right")
+    close.bind("<Button-1>", lambda e: root.destroy())
+    line1 = tk.Label(frame, text="Waiting for a game", bg=BG, fg=TEXT,
+                     font=("Segoe UI", 13, "bold"), anchor="w")
+    line1.pack(fill="x", padx=10, pady=(4, 0))
+    line2 = tk.Label(frame, text="", bg=BG, fg=DIM, font=("Segoe UI", 10), anchor="w")
+    line2.pack(fill="x", padx=10)
+    line3 = tk.Label(frame, text="", bg=BG, fg=TEXT, font=("Segoe UI", 10), anchor="w")
+    line3.pack(fill="x", padx=10, pady=(3, 0))
+    line4 = tk.Label(frame, text="", bg=BG, fg=WARN, font=("Segoe UI", 9), anchor="w")
+    line4.pack(fill="x", padx=10, pady=(2, 0))
+
+    drag = {"x": 0, "y": 0}
+
+    def press(e):
+        drag["x"], drag["y"] = e.x_root - root.winfo_x(), e.y_root - root.winfo_y()
+
+    def move(e):
+        root.geometry("+%d+%d" % (e.x_root - drag["x"], e.y_root - drag["y"]))
+
+    for w in (top, brand, status, line1, line2, line3, line4, frame):
+        w.bind("<ButtonPress-1>", press)
+        w.bind("<B1-Motion>", move)
+    root.bind("<Double-Button-1>",
+              lambda e: webbrowser.open("http://127.0.0.1:%d/" % port))
+
+    box = {"data": None, "err": None}
+
+    def fetch():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "RiftLiveMini"})
+            with urllib.request.urlopen(req, timeout=1.5) as r:
+                box["data"] = json.loads(r.read().decode("utf-8"))
+            box["err"] = None
+        except Exception:
+            box["err"] = "offline"
+
+    def poll():
+        threading.Thread(target=fetch, daemon=True).start()
+        root.after(1000, poll)
+
+    def fmt(sec):
+        sec = max(0, int(round(sec)))
+        return "%d:%02d" % (sec // 60, sec % 60)
+
+    def paint():
+        s = box["data"]
+        try:
+            if box["err"] and not s:
+                status.config(text="bridge offline", fg=BAD)
+            elif not s:
+                status.config(text="connecting…", fg=DIM)
+            elif s.get("status") == "in_game" and s.get("me"):
+                me = s["me"]
+                g = s.get("game") or {}
+                obj = s.get("objectives") or {}
+                dur = int(_n(g.get("time")))
+                status.config(text="LIVE  ·  %d:%02d" % (dur // 60, dur % 60), fg=GOOD)
+                line1.config(text="%s   %d/%d/%d" % (
+                    me.get("champion") or "—", me.get("kills", 0),
+                    me.get("deaths", 0), me.get("assists", 0)), fg=TEXT)
+                sc = s.get("score") or {}
+                pts = (s.get("gold_series") or {}).get("pts") or []
+                lead = (pts[-1][1] - pts[-1][2]) if pts else 0
+                lead_txt = "%s%.1fk" % ("+" if lead >= 0 else "-", abs(lead) / 1000.0)
+                line2.config(text="CS %d  ·  %d : %d  ·  gold %s*" % (
+                    me.get("cs", 0), sc.get("us", 0), sc.get("them", 0), lead_txt),
+                    fg=DIM)
+                bits = []
+                for key in ("dragon", "baron"):
+                    d = obj.get(key)
+                    if not d:
+                        continue
+                    if d.get("up"):
+                        bits.append("%s UP" % (d.get("label") or key.title()))
+                    elif d.get("next_in") is not None:
+                        bits.append("%s %s" % (d.get("label") or key.title(),
+                                               fmt(d.get("next_in"))))
+                        break
+                team = s.get("team") or []
+                foes = s.get("enemies_full") or []
+                alive_us = sum(1 for c in team if not c.get("dead"))
+                alive_them = sum(1 for c in foes if not c.get("dead"))
+                bits.append("alive %dv%d" % (alive_us, alive_them))
+                line3.config(text="  ·  ".join(bits), fg=TEXT)
+                th = s.get("threats") or []
+                fed = next((t for t in th if t.get("fed")), None)
+                if fed:
+                    line4.config(text="! %s is their strongest (%.0f)" % (
+                        fed["champion"], fed["score"]), fg=BAD)
+                elif me.get("dead"):
+                    line4.config(text="Respawning in %s" % fmt(me.get("respawn") or 0),
+                                 fg=DIM)
+                else:
+                    line4.config(text="", fg=WARN)
+            elif s.get("status") == "champ_select":
+                status.config(text="CHAMP SELECT", fg=ACC)
+                line1.config(text="Pick your champion", fg=TEXT)
+                for lab in (line2, line3, line4):
+                    lab.config(text="", fg=DIM)
+            elif s.get("status") == "ended":
+                res = (s.get("result") or "").upper()
+                me = s.get("me") or {}
+                status.config(text="FINISHED", fg=WARN)
+                line1.config(text="%s  %s" % (res, me.get("champion") or ""),
+                             fg=GOOD if res == "WIN" else BAD)
+                line2.config(text="%d/%d/%d  ·  CS %d" % (
+                    me.get("kills", 0), me.get("deaths", 0),
+                    me.get("assists", 0), me.get("cs", 0)), fg=DIM)
+                line3.config(text="Open the page for the after-match report", fg=TEXT)
+                line4.config(text="", fg=WARN)
+            else:
+                status.config(text="IDLE", fg=DIM)
+                line1.config(text="Waiting for a game", fg=TEXT)
+                for lab in (line2, line3, line4):
+                    lab.config(text="", fg=DIM)
+        except Exception:
+            pass
+        root.after(250, paint)
+
+    poll()
+    paint()
+    root.mainloop()
+
+
 # --------------------------------------------------------------------- mock
 
 MOCK_T0 = time.time()
@@ -2026,7 +2690,7 @@ def make_mock():
                        "TurretKilled": "Turret_T2_L0_P3"})
     return {
         "activePlayer": {"summonerName": "Adham", "riotId": "Adham#8925",
-                         "currentGold": 1420.0 + elapsed,
+                         "currentGold": 1850.0 + elapsed,
                          "level": 11,
                          "championStats": {"currentHealth": 1240.0, "maxHealth": 2150.0}},
         "allPlayers": players,
@@ -2803,6 +3467,21 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200 if ok else 409,
                        json.dumps({"ok": ok, "herald": heralds}))
             return
+        if path == "/history":
+            self._send(200, json.dumps(load_history()))
+            return
+        if path == "/history/clear":
+            self._send(200, json.dumps({"ok": clear_history()}))
+            return
+        if path == "/companion/open":
+            self._send(200, json.dumps(open_companion()))
+            return
+        if path == "/ultcd":
+            with _poll_lock:
+                names = [c.get("champion") for c in
+                         ((_latest or {}).get("enemies_full") or [])]
+            self._send(200, json.dumps({n: get_ult_cd(n) for n in names if n}))
+            return
         if path == "/state":
             with _poll_lock:
                 body = json.dumps(_latest)
@@ -2948,14 +3627,20 @@ def discover_loop(port):
 
 
 def main():
-    global MOCK, MOCK_END, MOCK_ARAM, MOCK_PICK
+    global MOCK, MOCK_END, MOCK_ARAM, MOCK_PICK, PORT
     ap = argparse.ArgumentParser()
     ap.add_argument("--mock", action="store_true", help="serve a fake game for testing")
     ap.add_argument("--aram", action="store_true", help="mock: pretend it's an ARAM game")
     ap.add_argument("--end", choices=["win", "lose"], help="mock: end the fake game after a few seconds")
     ap.add_argument("--pick", action="store_true", help="mock: show champion select")
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--companion", action="store_true",
+                    help="open the small always-on-top desktop companion window")
     args = ap.parse_args()
+    PORT = args.port
+    if args.companion:
+        companion_window(args.port)
+        return
     MOCK = args.mock
     MOCK_END = args.end if args.mock else None
     MOCK_ARAM = bool(args.aram and args.mock)

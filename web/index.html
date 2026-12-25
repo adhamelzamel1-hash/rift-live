@@ -13,7 +13,21 @@
   :root{
     --bg:#0b0f14; --card:#141a22; --card2:#1a2230; --line:#243040;
     --text:#e8eef7; --dim:#8b9bb0; --good:#3ddc97; --bad:#ff5d5d;
-    --warn:#ffc857; --accent:#6ea8fe; --tf:1;
+    --warn:#ffc857; --accent:#6ea8fe; --tf:1; --hdrbg:rgba(11,15,20,.92);
+  }
+  html[data-theme="gold"]{
+    --bg:#070b10; --card:#10171f; --card2:#16202b; --line:#2a3440;
+    --text:#f0e6d2; --dim:#a09478; --warn:#f0c36d; --accent:#c8aa6e;
+    --hdrbg:rgba(7,11,16,.94);
+  }
+  html[data-theme="purple"]{
+    --bg:#0b0614; --card:#150d24; --card2:#1f1436; --line:#33225a;
+    --text:#ece4ff; --dim:#9a8cc0; --bad:#ff5d8f; --warn:#ffd166; --accent:#b07cff;
+    --hdrbg:rgba(11,6,20,.94);
+  }
+  html[data-theme="amoled"]{
+    --bg:#000000; --card:#0a0a0a; --card2:#121212; --line:#222222;
+    --text:#e8eef7; --dim:#8a9099; --hdrbg:rgba(0,0,0,.94);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--text);
@@ -24,7 +38,7 @@
   .wrap{max-width:560px;margin:0 auto;padding:0 14px 28px;width:100%;
     flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 
-  header{position:sticky;top:0;z-index:5;background:rgba(11,15,20,.92);
+  header{position:sticky;top:0;z-index:5;background:var(--hdrbg);
     backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
     padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
     display:flex;align-items:center;gap:9px}
@@ -41,7 +55,7 @@
   #updBtn{width:34px;flex:0 0 34px;padding:0;display:inline-flex;align-items:center;justify-content:center;position:relative}
   #updBtn svg{width:15px;height:15px;display:block}
   #updBtn .unew{display:none;position:absolute;top:-2px;inset-inline-end:-2px;width:9px;height:9px;
-    border-radius:50%;background:var(--good);box-shadow:0 0 0 2px #0b0f14;animation:updPulse 1.2s infinite}
+    border-radius:50%;background:var(--good);box-shadow:0 0 0 2px var(--bg);animation:updPulse 1.2s infinite}
   #updBtn.has{color:var(--good);border-color:rgba(61,220,151,.55);background:rgba(61,220,151,.1)}
   #updBtn.has .unew{display:block}
   #updBtn.busy svg{animation:updSpin .9s linear infinite}
@@ -78,7 +92,7 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .statline{font-size:calc(10.5px * var(--tf));color:var(--dim);margin-top:6px;font-weight:600;
     font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tally{font-size:calc(11px * var(--tf));color:#c9d6e6;margin-top:6px;font-variant-numeric:tabular-nums;
+  .tally{font-size:calc(11px * var(--tf));color:var(--text);margin-top:6px;font-variant-numeric:tabular-nums;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
   .tally .tico{height:calc(15px * var(--tf));width:auto;vertical-align:-3px;margin-inline-end:4px}
   .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -133,7 +147,7 @@
   .itemrow+.itemrow{margin-top:6px}
   .itemrow .label{flex:0 0 38px}
   .itemline{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;
-    text-overflow:ellipsis;font-size:calc(12px * var(--tf));color:#c9d6e6}
+    text-overflow:ellipsis;font-size:calc(12px * var(--tf));color:var(--text)}
   .itemline.empty{color:var(--dim)}
 
   /* team alive/dead chips, own line under the kills row */
@@ -148,7 +162,7 @@
   #roster .mate[data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}
   #roster .mate[data-i]:active .mav{transform:scale(.9)}
   .mav{transition:transform .12s ease-out}
-  .mname{font-size:calc(9.5px * var(--tf));font-weight:700;color:#c9d6e6;max-width:100%;
+  .mname{font-size:calc(9.5px * var(--tf));font-weight:700;color:var(--text);max-width:100%;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;text-align:center}
   .mate.me .mname{color:var(--accent)}
   .mate.foe .mname{color:#f0c3a4}
@@ -182,6 +196,7 @@
   /* enemy spell timers */
   .hint{float:right;text-transform:none;letter-spacing:0;font-weight:600;
     font-size:calc(9.5px * var(--tf));color:#5d6b80}
+  html[dir="rtl"] .hint{float:left}
   .spellRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
   .spellBtn{display:flex;align-items:center;justify-content:space-between;gap:5px;
     background:var(--card2);border:1px solid var(--line);color:var(--text);
@@ -262,7 +277,7 @@
   .mslot.empty{border:1px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
   .mateSpells{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}
   .mscell{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:5px 10px;
-    font-size:calc(11px * var(--tf));color:#c9d6e6;max-width:100%;white-space:nowrap;
+    font-size:calc(11px * var(--tf));color:var(--text);max-width:100%;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
   .mateCard .sheetClose{flex:0 0 auto;margin-top:10px;padding:calc(10px * var(--tf))}
 
@@ -296,7 +311,7 @@
     display:flex;align-items:center;justify-content:center;flex:0 0 auto;
     font-size:calc(10px * var(--tf));font-weight:900;color:var(--dim)}
   .bav .ico{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-  .bav .blvl{position:absolute;right:-2px;bottom:-2px;background:#0b0f14;border:1px solid var(--line);
+  .bav .blvl{position:absolute;right:-2px;bottom:-2px;background:var(--bg);border:1px solid var(--line);
     border-radius:7px;padding:0 3px;font-size:calc(7.5px * var(--tf));color:var(--text);
     font-variant-numeric:tabular-nums;line-height:1.4}
   .brow.me .bav{border-color:var(--accent)}
@@ -331,10 +346,12 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     box-shadow:0 8px 26px rgba(0,0,0,.5);pointer-events:none;
     animation:gankPulse 1.2s ease-in-out infinite}
+  /* the banner sits above side sheets, so it must not cover their headers */
+  body:has(.sheet:not(.hide)) .gank{visibility:hidden}
   .gank b{color:#fff;font-weight:900}
   .gank .gav{display:inline-block;width:22px;height:22px;border-radius:50%;object-fit:cover;
     vertical-align:-6px;margin-inline-end:5px;border:1px solid var(--warn);
-    background:#0b0f14}
+    background:var(--bg)}
   .gank .gdot{display:inline-block;width:8px;height:8px;border-radius:50%;
     background:var(--warn);box-shadow:0 0 10px var(--warn);margin-inline-end:7px;
     vertical-align:middle;animation:gankBlink .9s steps(2,start) infinite}
@@ -513,7 +530,7 @@
   .csRow.foe .cav{border-color:rgba(255,93,93,.5);color:#ffa1a1}
   .cslot.empty .cav{border-style:dashed;opacity:.65}
   .cname{font-size:calc(9.5px * var(--tf));font-weight:700;max-width:100%;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis;color:#c9d6e6}
+    overflow:hidden;text-overflow:ellipsis;color:var(--text)}
   .cslot.me .cname{color:var(--accent)}
   .cpos{font-size:calc(8px * var(--tf));letter-spacing:.07em;color:#66758a;font-weight:700;
     text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;
@@ -841,6 +858,297 @@
       border-radius:0 0 4px 0}
     .rz:active{opacity:1}
   }
+
+  /* ================= 0.8.0: themes, live extras, look menu, stats ============ */
+  #menuBtn{width:34px;flex:0 0 34px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    font-size:15px;line-height:1;letter-spacing:0}
+  @keyframes champBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  @keyframes fedGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,138,61,0)}50%{box-shadow:0 0 12px 2px rgba(255,138,61,.75)}}
+  @keyframes fedFlame{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.12)}}
+  body.fx .avatar .ico,body.fx .mav .ico,body.fx .bav .ico,body.fx .cav .ico,body.fx .mateAv .ico{
+    animation:champBreath 3.6s ease-in-out infinite;transform-origin:50% 60%}
+  body.fx .mate.out .ico{animation:none}
+  body.fx .mate.foe.fed .mav{animation:fedGlow 1.8s ease-in-out infinite;border-color:#ff8a3d}
+  .mfed{position:absolute;inset-inline-end:-6px;top:-6px;font-style:normal;font-size:calc(9px*var(--tf));
+    line-height:1;pointer-events:none;filter:drop-shadow(0 0 4px rgba(255,120,40,.85));z-index:2}
+  body.fx .mate.foe.fed .mfed{animation:fedFlame 1.1s ease-in-out infinite}
+  .brow.fed .bav{border-color:#ff8a3d;box-shadow:0 0 10px rgba(255,138,61,.5)}
+
+  /* enemy ult tracker */
+  .timerRow{display:flex;align-items:flex-start;gap:4px;margin-top:5px;min-width:0}
+  .timerRow .spellRow{display:flex;flex:0 0 auto;gap:4px;margin-top:0;min-width:0}
+  .timerRow .spellBtn{flex:0 0 auto}
+  .timerRow .ultRow{flex:1 1 auto;margin-top:0;min-width:0}
+  .ultRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:5px}
+  .ultBtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+    background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:4px 2px 3px;
+    color:var(--text);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+  .ultBtn:active{transform:scale(.95)}
+  .uav{position:relative;width:32px;height:32px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;font-size:calc(9px*var(--tf));font-weight:900;color:var(--dim)}
+  .uav .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .uav svg{position:absolute;inset:-4px;width:40px;height:40px;transform:rotate(-90deg);pointer-events:none}
+  .uav circle{fill:none;stroke-width:3}
+  .uav .ubg{stroke:var(--line)}
+  .uav .ufg{stroke:var(--good);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+  .ultBtn b{font-size:calc(8.5px*var(--tf));font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;color:var(--dim);line-height:1.1}
+  .ultBtn small{font-size:calc(11px*var(--tf));font-weight:800;font-variant-numeric:tabular-nums;
+    color:var(--dim);line-height:1.1}
+  .ultBtn.run{background:#1e1416;border-color:rgba(255,93,93,.45)}
+  .ultBtn.run b{color:#ffd7d7}
+  .ultBtn.run .ufg{stroke:var(--bad)}
+  .ultBtn.run small{color:var(--bad)}
+  .ultBtn.run.crit small{color:var(--warn)}
+  .ultBtn.up{border-color:var(--good);box-shadow:0 0 0 1px rgba(61,220,151,.35)}
+  .ultBtn.up small{color:var(--good)}
+  .ultBtn.out{opacity:.55}
+
+  /* teamfight readiness */
+  .fightRow{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .fightAvs{display:flex;gap:4px;flex:1 1 auto;min-width:0;align-items:center}
+  .fav{position:relative;width:26px;height:26px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;
+    justify-content:center;background:var(--card2);border:2px solid var(--good);font-size:calc(8px*var(--tf));
+    font-weight:900;color:#d7e4f3;box-sizing:border-box}
+  .fav.me{border-color:var(--accent);color:var(--accent)}
+  .fav .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .fav.out{border-color:#7b879a}
+  .fav.out .ico{filter:grayscale(1) brightness(.55)}
+  .fav .mcd{position:absolute;inset-inline-end:-5px;top:-5px;font-style:normal;font-size:calc(7.5px*var(--tf));
+    line-height:9px;font-weight:900;color:#fff;background:var(--bad);border-radius:6px;padding:0 2px;
+    min-width:10px;text-align:center}
+  .fightScore{flex:0 0 auto;text-align:center;line-height:1.05}
+  .fightScore b{display:block;font-size:calc(15px*var(--tf));font-weight:900;font-variant-numeric:tabular-nums}
+  .fightScore b.good{color:var(--good)}
+  .fightScore b.bad{color:var(--bad)}
+  .fightScore small{display:block;font-size:calc(8px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.06em;font-weight:700}
+  .fightNext{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .ringWrap{position:relative;width:40px;height:40px;flex:0 0 auto}
+  .ringWrap svg{position:absolute;inset:0;width:40px;height:40px;transform:rotate(-90deg)}
+  .ringWrap circle{fill:none;stroke-width:4}
+  .ringBg{stroke:var(--line)}
+  .ringFg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .5s linear}
+  @keyframes ringPulse{0%,100%{stroke-width:4;opacity:1}50%{stroke-width:5.2;opacity:.6}}
+  .ringWrap.urgent .ringFg{stroke:var(--bad);animation:ringPulse 1s ease-in-out infinite}
+  .ringWrap.up .ringFg{stroke:var(--good);animation:ringPulse 1.1s ease-in-out infinite}
+  .ringWrap.aram{display:none}
+  .ringIco{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:calc(16px*var(--tf));line-height:1}
+  .fightNextTxt{line-height:1.1}
+  .fightNextTxt b{display:block;font-size:calc(13px*var(--tf));font-variant-numeric:tabular-nums}
+  .fightNextTxt small{display:block;font-size:calc(8.5px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.05em;font-weight:700;white-space:nowrap}
+  .fightInfo{font-size:calc(9.5px*var(--tf));color:var(--dim);margin-top:5px;font-weight:600;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  #fightVerdict.ready{color:var(--good)}
+  #fightVerdict.wait{color:var(--warn)}
+
+  /* gold lead graph */
+  .goldTop{display:flex;align-items:baseline;gap:8px;margin-top:5px}
+  .goldTop b{font-size:calc(16px*var(--tf));font-weight:900;font-variant-numeric:tabular-nums}
+  .goldLeg{margin-inline-start:auto;display:flex;align-items:center;gap:4px;font-size:calc(8.5px*var(--tf));
+    color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .gl{display:inline-block;width:9px;height:3px;border-radius:2px}
+  .gl.us{background:var(--good)}
+  .gl.them{background:var(--bad)}
+  #goldGraph{display:block;width:100%;height:48px;margin-top:4px;overflow:visible}
+  #goldGraph .gbase{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+  #goldGraph .garea{fill:var(--good);opacity:.14;stroke:none}
+  #goldGraph .gline{fill:none;stroke:var(--good);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;
+    vector-effect:non-scaling-stroke}
+  #goldGraph .gdot{fill:var(--good)}
+  #goldGraph.neg .garea{fill:var(--bad)}
+  #goldGraph.neg .gline{stroke:var(--bad)}
+  #goldGraph.neg .gdot{fill:var(--bad)}
+  #goldGraph.empty .gline,#goldGraph.empty .gdot{display:none}
+
+  /* look & feel sheet */
+  .lookCard{width:100%;max-width:440px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:var(--card);
+    border:1px solid var(--line);border-radius:18px;padding:14px}
+  .lookHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .lookHead .label{font-size:calc(12px*var(--tf))}
+  .lookSec{margin-top:12px}
+  .themeOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  .themeBtn{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:8px 9px;color:var(--text);font-family:inherit;font-size:calc(11.5px*var(--tf));
+    font-weight:700;min-height:48px;text-align:start;min-width:0}
+  .themeBtn>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .themeBtn.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .sw{display:flex;flex:0 0 auto;border-radius:8px;overflow:hidden;width:38px;height:26px;border:1px solid var(--line)}
+  .sw i{flex:1 1 0}
+  .widgetOpts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .wgBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--dim);
+    font-family:inherit;font-size:calc(10.5px*var(--tf));font-weight:700;min-height:34px}
+  .wgBtn.on{color:var(--accent);border-color:rgba(110,168,254,.55);background:rgba(110,168,254,.08)}
+  .lookBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  .lookBtn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);
+    border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--text);font-family:inherit;
+    font-size:calc(11.5px*var(--tf));font-weight:700;min-height:44px}
+  .lookBtn.on{color:var(--good);border-color:rgba(61,220,151,.45)}
+  .lookBtn:active,.themeBtn:active,.wgBtn:active{transform:scale(.97)}
+  .pcBtn.hide{display:none}
+  .sheetX{width:34px;height:34px;border-radius:10px;background:var(--card2);border:1px solid var(--line);
+    color:var(--text);font-size:15px;line-height:1;padding:0;font-family:inherit;flex:0 0 auto}
+  .pillBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;color:var(--accent);
+    padding:9px 18px;font-family:inherit;font-size:calc(12px*var(--tf));font-weight:800;margin-top:14px}
+  .finBtns{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .finBtns .finClose{margin-top:0}
+  .finClose.primary{color:var(--accent);border-color:rgba(110,168,254,.55)}
+  #fsExit{display:none;position:fixed;z-index:90;top:calc(8px + env(safe-area-inset-top));
+    inset-inline-end:calc(8px + env(safe-area-inset-right));background:rgba(10,14,20,.55);
+    border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 12px;font-family:inherit;
+    font-size:12px;font-weight:700;opacity:.45}
+  #fsExit:active{opacity:1}
+  body.fs #fsExit{display:block}
+  body.fs header,body.fs #foot{display:none}
+  body.fs .wrap{padding-top:calc(6px + env(safe-area-inset-top))}
+
+  /* after-match stats sheet */
+  .statsCard{width:100%;height:100%;max-width:none;display:flex;flex-direction:column;padding:14px;
+    position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;min-height:0}
+  .statsTop{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .statsTitle{font-size:calc(13px*var(--tf));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .statsTop .sheetX{margin-inline-start:auto}
+  .statsBody{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:8px;padding-inline-end:2px;-webkit-overflow-scrolling:touch}
+  .stTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .stTile{background:var(--card2);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+  .stTile b{display:block;font-size:calc(clamp(15px,4.6vw,21px)*var(--tf));font-variant-numeric:tabular-nums;line-height:1.15}
+  .stTile span{display:block;font-size:calc(8.5px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.05em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stSec{margin-top:12px}
+  .stH{font-size:calc(10px*var(--tf));font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dim);margin-bottom:6px}
+  .stBars{display:flex;align-items:flex-end;gap:4px;height:60px;background:var(--card2);border-radius:10px;padding:6px 7px}
+  .stBar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+  .stBar i{display:block;width:100%;max-height:calc(100% - 10px);border-radius:3px 3px 0 0;background:var(--bad);min-height:2px}
+  .stBar.win i{background:var(--good)}
+  .stBar em{font-style:normal;font-size:calc(7px*var(--tf));color:var(--dim);font-variant-numeric:tabular-nums;line-height:1}
+  .stRecs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .stRec{background:var(--card2);border-radius:10px;padding:7px 9px;min-width:0}
+  .stRec b{display:block;font-size:calc(13.5px*var(--tf));font-weight:800;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stRec span{display:block;font-size:calc(8.5px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.05em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stRec small{display:block;color:var(--dim);font-size:calc(9.5px*var(--tf));margin-top:1px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .stChamps{display:flex;flex-direction:column;gap:5px}
+  .stChamp{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:5px 8px;min-width:0}
+  .sav{position:relative;width:32px;height:32px;border-radius:50%;flex:0 0 auto;background:var(--card);
+    border:2px solid var(--visible,var(--line));display:flex;align-items:center;justify-content:center;
+    font-size:calc(9px*var(--tf));font-weight:900;color:var(--dim);overflow:hidden}
+  .sav .ico{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .stChamp b{font-size:calc(12px*var(--tf));flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stChamp span:last-child{font-size:calc(10px*var(--tf));color:var(--dim);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .stImp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .stImp div{background:var(--card2);border-radius:10px;padding:7px 6px;text-align:center;min-width:0}
+  .stImp b{display:block;font-size:calc(13px*var(--tf));font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stImp span{display:block;font-size:calc(8px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.04em;font-weight:700}
+  .stNote{font-size:calc(10px*var(--tf));color:var(--dim);font-weight:600;margin-top:4px}
+  .stRows{display:flex;flex-direction:column;gap:5px}
+  .stRow{display:flex;align-items:center;gap:8px;width:100%;background:var(--card2);border:1px solid transparent;
+    border-radius:11px;padding:6px 8px;color:var(--text);font-family:inherit;text-align:start;min-width:0}
+  .stRow:active{border-color:var(--accent)}
+  .stRow .sav{border-color:var(--good)}
+  .stRow.loss .sav{border-color:var(--bad)}
+  .stRowMain{flex:1 1 auto;min-width:0}
+  .stRowMain b{display:block;font-size:calc(12px*var(--tf));font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stRowMain b i{font-style:normal;font-weight:800;margin-inline-start:5px;font-size:calc(9px*var(--tf));letter-spacing:.05em}
+  .stRowMain b i.w{color:var(--good)}
+  .stRowMain b i.l{color:var(--bad)}
+  .stRowMain b i.d{color:var(--warn)}
+  .stRowMain small{display:block;font-size:calc(9.5px*var(--tf));color:var(--dim);font-weight:600;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;margin-top:1px}
+  .stScore{flex:0 0 auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:9px;
+    padding:3px 7px;min-width:42px}
+  .stScore b{display:block;font-size:calc(14px*var(--tf));font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+  .stScore span{display:block;font-size:calc(7px*var(--tf));color:var(--dim);font-weight:700;letter-spacing:.05em}
+  .stScore.hi b{color:var(--good)}
+  .stScore.mid b{color:var(--warn)}
+  .stScore.lo b{color:var(--bad)}
+  .stBack{background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 12px;
+    font-family:inherit;font-weight:800;font-size:calc(11px*var(--tf));margin-bottom:8px}
+  .stDetailTop{display:flex;align-items:center;gap:10px;min-width:0}
+  .stDetailTop .sav{width:48px;height:48px;border-color:var(--accent);font-size:calc(12px*var(--tf))}
+  .stDetailName{flex:1 1 auto;min-width:0}
+  .stDetailName b{display:block;font-size:calc(17px*var(--tf));font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stDetailName small{display:block;font-size:calc(10px*var(--tf));color:var(--dim);font-weight:600;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .stBreak{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+  .stBrow{display:flex;align-items:center;gap:7px;font-size:calc(10px*var(--tf));font-weight:700}
+  .stBrow>span:first-child{flex:0 0 92px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stBrow .bar{flex:1 1 auto;height:7px;border-radius:4px;background:var(--card2);overflow:hidden}
+  .stBrow .bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+  .stBrow>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .stChart{background:var(--card2);border-radius:10px;padding:7px 8px 4px;margin-top:6px}
+  .stChart b{display:block;font-size:calc(9.5px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.06em;font-weight:800;margin-bottom:2px}
+  .stChart svg{display:block;width:100%;height:62px;overflow:visible}
+  .stChart polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;
+    vector-effect:non-scaling-stroke}
+  .stChart polyline.area{stroke:none;fill:var(--accent);opacity:.12}
+  .stChart line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+  .stStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+  .stCell{background:var(--card2);border-radius:9px;padding:6px 4px;text-align:center;min-width:0}
+  .stCell b{display:block;font-size:calc(13px*var(--tf));font-weight:800;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stCell span{display:block;font-size:calc(8px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.05em;font-weight:700}
+  .stClear{margin-top:14px;width:100%;background:transparent;border:1px solid rgba(255,93,93,.4);color:var(--bad);
+    border-radius:12px;padding:10px;font-weight:700;font-family:inherit;font-size:calc(11.5px*var(--tf))}
+  .stClear.armed{background:rgba(255,93,93,.14)}
+  .stEmpty{text-align:center;padding:34px 14px;color:var(--dim)}
+  .stEmpty b{display:block;color:var(--text);font-size:calc(15px*var(--tf));margin-bottom:6px}
+  .stEmpty p{font-size:calc(11.5px*var(--tf));line-height:1.5;margin:0 auto;max-width:320px}
+
+  /* compact pass: squeeze the v0.8 cards onto a phone screen without scrolling */
+  @media (orientation:portrait) and (max-height:960px), (orientation:landscape) and (max-height:560px){
+    /* lane numbers become one six-cell row */
+    #champCard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 4px;align-items:stretch;
+      justify-content:stretch}
+    #champCard > .duel{grid-column:1 / -1}
+    #champCard > .tiles,#champCard > .diff{display:contents}
+    #champCard .tile,#champCard .dcell{padding:3px 1px;border-radius:8px;background:var(--card2);border:0;min-width:0}
+    #champCard .tile b,#champCard .dcell b{font-size:calc(13px*var(--tf));line-height:1.15}
+    #champCard .tile span,#champCard .dcell span{font-size:calc(7.5px*var(--tf));letter-spacing:.02em;margin-top:1px}
+    /* teamfight row */
+    .fightRow{gap:5px;margin-top:3px}
+    .fightAvs{gap:3px}
+    .fav{width:22px;height:22px;border-width:1.5px}
+    .ringWrap,.ringWrap svg{width:28px;height:28px}
+    .ringIco{font-size:calc(12px*var(--tf))}
+    .fightNext{gap:4px}
+    .fightNextTxt b{font-size:calc(12px*var(--tf))}
+    .fightNextTxt small{font-size:calc(8px*var(--tf))}
+    .fightScore b{font-size:calc(14px*var(--tf))}
+    .fightInfo{margin-top:2px}
+    /* gold lead becomes a one-line sparkline strip */
+    #goldCard{display:grid;grid-template-columns:auto auto minmax(40px,1fr);column-gap:8px;align-items:center;
+      align-content:center}
+    #goldCard > .label{grid-column:1 / 2}
+    #goldCard .label .hint{display:none}
+    #goldCard > .goldTop{display:contents}
+    #goldCard #goldNow{grid-column:2 / 3;font-size:calc(15px*var(--tf))}
+    #goldCard .goldLeg{display:none}
+    #goldCard #goldGraph{grid-column:3 / 4;height:24px;margin:0;width:100%;align-self:center}
+    /* enemy timers: spells and ults share one row */
+    .ultBtn{padding:2px 1px}
+    .uav{width:24px;height:24px}
+    .uav svg{inset:-3px;width:30px;height:30px}
+    .ultBtn b{display:none}
+    .ultBtn small{font-size:calc(9.5px*var(--tf))}
+  }
+  @media (orientation:portrait) and (max-height:960px){
+    .scoreline .roster .mate{flex-direction:row;gap:3px;justify-content:center}
+    .scoreline .roster{margin-top:3px;min-width:0}
+  }
+  @media (max-width:620px){
+    #menuBtn{width:30px;flex-basis:30px}
+  }
+  @media (max-width:440px){
+    #menuBtn{width:28px;flex-basis:28px;font-size:14px}
+  }
 </style>
 </head>
 <body>
@@ -854,6 +1162,7 @@
     data-tip="Show your minimap here — the PC copies it from the game screen">MAP</button>
   <button class="snd" id="snd" aria-label="sound">SND OFF</button>
   <button class="snd" id="updBtn" type="button" aria-label="update" data-tip="Check for updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg><span class="unew"></span></button>
+  <button class="snd" id="menuBtn" type="button" aria-label="Menu" data-tip="Themes, widgets, fullscreen and stats">☰</button>
   <div class="clock" id="clock">--:--</div>
 </header>
 
@@ -870,6 +1179,7 @@
     <h2 id="waitTitle" data-t="Waiting for a game">Waiting for a game</h2>
     <p id="waitText">Open League and start any match — Practice Tool works too. This page updates itself.</p>
     <div class="foot" id="diag" style="margin-top:16px"></div>
+    <div><button class="pillBtn" id="waitStats" type="button">📊 <span data-t="Stats &amp; history">Stats &amp; history</span></button></div>
   </div>
 
   <div id="cs" class="hide">
@@ -946,9 +1256,41 @@
       <div class="statline" id="myStats">KP — · Vis — · KDA —</div>
     </div>
 
+    <div class="card" id="fightCard">
+      <div class="label"><span data-t="Teamfight readiness">Teamfight readiness</span> <span class="hint" id="fightVerdict">—</span></div>
+      <div class="fightRow">
+        <div class="fightAvs" id="fightUs"></div>
+        <div class="fightScore"><b id="fightScore">—</b><small data-t="alive">alive</small></div>
+        <div class="fightNext">
+          <div class="ringWrap" id="ringWrap">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="ringBg" cx="20" cy="20" r="16"/><circle class="ringFg" id="ringFg" cx="20" cy="20" r="16"/></svg>
+            <span class="ringIco" id="ringIco">🐉</span>
+          </div>
+          <div class="fightNextTxt"><b id="ringTxt">—</b><small id="ringLbl"></small></div>
+        </div>
+      </div>
+      <div class="fightInfo" id="fightInfo"></div>
+    </div>
+
+    <div class="card" id="goldCard">
+      <div class="label"><span data-t="Gold lead*">Gold lead*</span> <span class="hint" data-t="us - them · estimated">us - them · estimated</span></div>
+      <div class="goldTop"><b id="goldNow">—</b>
+        <span class="goldLeg"><i class="gl us"></i><span data-t="us">us</span><i class="gl them"></i><span data-t="them">them</span></span>
+      </div>
+      <svg id="goldGraph" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+        <line class="gbase" x1="0" y1="28" x2="300" y2="28"/>
+        <path id="goldArea" class="garea" d=""/>
+        <polyline id="goldLine" class="gline" points=""/>
+        <circle id="goldDot" class="gdot" r="2.8" cx="0" cy="28"/>
+      </svg>
+    </div>
+
     <div class="card" id="timerCard">
       <div class="label"><span data-t="Enemy timers">Enemy timers</span> <span class="hint" id="spellMeta">tap when used</span></div>
-      <div class="spellRow" id="spellBtns"></div>
+      <div class="timerRow">
+        <div class="spellRow" id="spellBtns"></div>
+        <div class="ultRow" id="ultRow"></div>
+      </div>
     </div>
 
     <div class="card" id="tipsCard">
@@ -1026,9 +1368,48 @@
     <div class="finBig" id="finBig">VICTORY</div>
     <div class="finLine" id="finLine"></div>
     <div class="finSub" id="finSub"></div>
-    <button class="finClose" id="finClose" type="button" data-t="Close">Close</button>
+    <div class="finBtns">
+      <button class="finClose primary" id="finStats" type="button">📊 <span data-t="STATS">STATS</span></button>
+      <button class="finClose" id="finClose" type="button" data-t="Close">Close</button>
+    </div>
   </div>
 </div>
+
+<div class="sheet hide" id="lookSheet">
+  <div class="lookCard">
+    <div class="lookHead"><span class="label" data-t="Look &amp; feel">Look &amp; feel</span>
+      <button class="sheetX" id="lookClose" type="button" aria-label="close">✕</button></div>
+    <div class="lookSec">
+      <div class="label" data-t="Themes">Themes</div>
+      <div class="themeOpts" id="themeOpts"></div>
+    </div>
+    <div class="lookSec">
+      <div class="label" data-t="Widgets">Widgets</div>
+      <div class="widgetOpts" id="widgetOpts"></div>
+    </div>
+    <div class="lookSec">
+      <div class="label" data-t="Extras">Extras</div>
+      <div class="lookBtns">
+        <button class="lookBtn on" id="fxBtn" type="button">✨ <span data-t="Animated portraits">Animated portraits</span></button>
+        <button class="lookBtn" id="fsBtn" type="button">⛶ <span data-t="Fullscreen">Fullscreen</span></button>
+        <button class="lookBtn pcBtn hide" id="pcBtn" type="button">🖥 <span data-t="PC mini window">PC mini window</span></button>
+        <button class="lookBtn" id="statsBtn" type="button">📊 <span data-t="Stats &amp; history">Stats &amp; history</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet hide" id="statsSheet">
+  <div class="statsCard">
+    <div class="statsTop">
+      <div class="statsTitle" data-t="Stats &amp; history">Stats &amp; history</div>
+      <button class="sheetX" id="statsClose" type="button" aria-label="close">✕</button>
+    </div>
+    <div class="statsBody" id="statsBody"></div>
+  </div>
+</div>
+
+<button id="fsExit" type="button">✕ <span data-t="Exit">Exit</span></button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -1188,7 +1569,51 @@ const AR = {
   'You have the latest version (v{0})': 'عندك آخر إصدار (v{0})',
   'v{0} is out — tap the update icon again to get it': 'إصدار v{0} نزل — دوس على أيقونة التحديث تاني تحمّله',
   'Installer opened on the PC — click Next, Next, Finish': 'المنصّب فتح على الكمبيوتر — دوس Next وبعدين Next وبعدين Finish',
-  'Could not reach GitHub — check the PC’s internet': 'مش عارف يوصل لجيت هاب — اتأكد من نت الكمبيوتر'
+  'Could not reach GitHub — check the PC’s internet': 'مش عارف يوصل لجيت هاب — اتأكد من نت الكمبيوتر',
+  'Menu': 'القائمة', 'Themes, widgets, fullscreen and stats': 'الثيمات والودجات وملء الشاشة والإحصائيات',
+  'Look & feel': 'الشكل والألوان',
+  'Themes': 'الثيمات', 'Default': 'الافتراضي', 'Hextech Gold': 'هيكستك جولد',
+  'Neon Purple': 'نيون بنفسجي', 'AMOLED Black': 'أسود أموليد',
+  'Widgets': 'الودجات',
+  'Champion & lane': 'الشامبيون واللين', 'Kills & objectives': 'الكيلز والأهداف',
+  'Items & stats': 'الآيتمز والإحصائيات',
+  'Extras': 'إضافات', 'Animated portraits': 'صور متحركة', 'Fullscreen': 'ملء الشاشة',
+  'PC mini window': 'نافذة صغيرة على الكمبيوتر', 'Stats & history': 'الإحصائيات والسجل',
+  'Exit': 'خروج', 'Exit fullscreen': 'اخرج من ملء الشاشة',
+  'Teamfight readiness': 'جهوزية الفايت',
+  'READY': 'جاهزين', 'NOT YET': 'مش جاهزين',
+  'Enemy CDs: {0}': 'تايمرات العدو: {0}', 'No enemy cooldowns tracked': 'مفيش تايمرات متسجلة للعدو',
+  'Strongest enemy': 'أقوى عدو',
+  'Gold lead*': 'فرق الفلوس*', 'us - them · estimated': 'إحنا - هما · تقديري',
+  'us': 'إحنا', 'them': 'هما',
+  'Enemy ultimates': 'ألتيميت العدو', 'tap an enemy when their ult is used': 'دوس على العدو لما يستخدم الألتي',
+  'BARON IN {0}s': 'البارون بعد {0} ثانية',
+  'WARD BEFORE IT SPAWNS': 'حط وورد قبل ما يطلع',
+  '{0} in {1}s — place a ward': '{0} بعد {1} ثانية — حط وورد',
+  'GOLD READY': 'معاك فلوس',
+  'You are holding {0} gold — back and buy': 'معاك {0} جولد — ارجع واشتري',
+  '{0} IS THEIR STRONGEST': '{0} أقوى واحد عندهم',
+  'PC MINI WINDOW': 'النافذة الصغيرة',
+  'Opened in the corner of your PC screen': 'فتحت في ركن شاشة الكمبيوتر',
+  'Could not open the mini window': 'مش عارف أفتح النافذة الصغيرة',
+  'No games saved yet': 'لسه مفيش ماتشات محفوظة',
+  'Finish a game while Rift Live is running and it lands here — score, farm, gold and records.':
+    'خلص ماتش والبرنامج شغال وهيظهر هنا — السكور والفارم والفلوس والأرقام القياسية.',
+  'Games': 'ماتشات', 'Win rate': 'نسبة الفوز', 'Avg score': 'متوسط السكور', 'Best score': 'أعلى سكور',
+  'Performance trend': 'تطور السكور', 'Personal records': 'أرقامك القياسية',
+  'Best KDA': 'أعلى كدا', 'Most kills': 'أكتر كيلز', 'Best CS/min': 'أعلى فارم/دقيقة',
+  'Highest CS': 'أعلى فارم', 'Longest win streak': 'أطول سلسلة فوز',
+  '{0} wins in a row': '{0} فوز ورا بعض',
+  'Most-played champions': 'أكتر شامبيونات لعبتها', 'Improvement': 'التحسن',
+  'Last 5': 'آخر 5', 'Previous 5': 'اللي قبلهم 5',
+  'Match history': 'سجل الماتشات', 'Clear history': 'امسح السجل', 'Tap again to clear all': 'دوس تاني تمسح كل حاجة',
+  'Score breakdown': 'تفصيل السكور', 'KDA': 'الكدا', 'Farm': 'الفارم', 'Kill share': 'المشاركة في الكيلز',
+  'Result': 'النتيجة', 'Farming and gold': 'الفارم والفلوس', 'CS over time': 'الفارم مع الوقت',
+  'My gold over time': 'فلوسي مع الوقت', 'Team gold lead*': 'فرق فلوس الفريق*',
+  'Not enough data for this game': 'مفيش بيانات كفاية للماتش ده',
+  'Back': 'رجوع', 'Win': 'فوز', 'Loss': 'خسارة', 'Draw': 'تعادل',
+  'Score': 'السكور', 'CS/min': 'فارم/دقيقة', 'Items': 'الآيتمز',
+  'STATS': 'الإحصائيات', 'Score {0}/100': 'السكور {0} من 100'
 };
 let lang = localStorage.getItem('riftLang') === 'ar' ? 'ar' : 'en';
 const isAr = () => lang === 'ar';
@@ -1353,6 +1778,8 @@ function applyLangUI(){
   document.querySelectorAll('[data-tip]').forEach(n => { n.title = t(n.dataset.tip); });
   paintSnd();
   paintUpd();
+  paintLook();
+  if (statsOpen) paintStats();
   if (lastState) render(lastState);
 }
 $('langBtn').addEventListener('click', () => {
@@ -1373,22 +1800,34 @@ const objWatch = {
 function announceObj(slot, data){
   const w = objWatch[slot];
   if (!data){ w.prev = null; return; }
-  const t = Math.max(0, Math.round(data.next_in));
-  const up = !!data.up && t === 0;
+  const secs = Math.max(0, Math.round(data.next_in));
+  const up = !!data.up && secs === 0;
   const prev = w.prev;
 
-  if (prev == null || t > prev + 90) w.done = new Set();
+  if (prev == null || secs > prev + 90) w.done = new Set();
 
-  if (prev != null){
+  if (prev != null && !(lastState && lastState.result)){
     if (up){
       if (!w.done.has('up')){ w.done.add('up'); sfx.up(); }
     } else {
-      if (prev > 60 && t <= 60 && !w.done.has(60)){ w.done.add(60); sfx.warn(); }
-      if (prev > 30 && t <= 30 && !w.done.has(30)){ w.done.add(30); sfx.soon(); }
-      if (prev > 10 && t <= 10 && !w.done.has(10)){ w.done.add(10); sfx.imminent(); }
+      const prep = slot === 'dragon' || slot === 'baron';
+      const marks = prep ? [90, 60, 30, 10] : [60, 30, 10];
+      for (const mark of marks){
+        if (prev > mark && secs <= mark && !w.done.has(mark)){
+          w.done.add(mark);
+          if (prep && mark >= 30){
+            const line = sayLine(slot + mark);
+            const big = slot === 'baron' ? t('BARON IN {0}s', mark) : t('DRAGON IN {0}s', mark);
+            showParty('warn', slot === 'baron' ? '👑' : '🐉', big, line, 3200);
+            if (mark === 90) sfx.warn(); else if (mark === 60) sfx.soon(); else sfx.imminent();
+          } else if (mark === 60){ sfx.warn(); }
+          else if (mark === 30){ sfx.soon(); }
+          else { sfx.imminent(); }
+        }
+      }
     }
   }
-  w.prev = t;
+  w.prev = secs;
 }
 
 /* ---- objective card: colour + blink speed follow the clock ---------------- */
@@ -1624,6 +2063,7 @@ function spellTick(){
     }
   });
   $('spellMeta').textContent = t(buttons.length ? 'tap when used' : 'no lane opponent');
+  ultTick();
 }
 
 $('spellBtns').addEventListener('click', e => {
@@ -1646,6 +2086,111 @@ try {
   spellUntil = saved.until || {};
   spellOwner = saved.owner || '';
   spellKey = saved.key || '';
+} catch (e){}
+
+/* ---- enemy ult tracker: tap a champion when their R is used. Cooldowns come
+   from Riot's Data Dragon for the current patch (the bridge sends them as
+   ult_cd); the ring drains and the phone says when it is back up. */
+const ULT_FALLBACK = [120, 100, 80];
+const ULT_RING = 2 * Math.PI * 16;
+let ultUntil = {}, ultTotal = {}, ultWas = {}, ultUpAt = {}, ultKey = '', ultFoes = [];
+
+function ultSeconds(cd, lvl){
+  const arr = (Array.isArray(cd) && cd.length) ? cd : ULT_FALLBACK;
+  const idx = lvl >= 16 ? 2 : lvl >= 11 ? 1 : 0;
+  return Number(arr[Math.min(idx, arr.length - 1)]) || ULT_FALLBACK[0];
+}
+function saveUlts(){
+  try { localStorage.setItem('riftUlts', JSON.stringify({key: ultKey, until: ultUntil, total: ultTotal})); } catch (e){}
+}
+function setupUlts(foes){
+  const list = foes || [];
+  const key = list.map(c => c.champion).join('|');
+  if (key !== ultKey){
+    ultKey = key;
+    ultUntil = {}; ultTotal = {}; ultWas = {}; ultUpAt = {};
+    saveUlts();
+  }
+  ultFoes = list;
+  const html = list.map(c => {
+    const name = c.champion || '?';
+    return '<button class="ultBtn" type="button" data-ult="' + esc(name) + '" title="' +
+      esc(name + ' — ' + t('tap an enemy when their ult is used')) + '">' +
+      '<span class="uav">' + initials(name) + iconHTML(name) +
+      '<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="ubg" cx="20" cy="20" r="16"/>' +
+      '<circle class="ufg" cx="20" cy="20" r="16"/></svg></span>' +
+      '<b>' + esc(name) + '</b><small>R</small></button>';
+  }).join('');
+  setHTML($('ultRow'), html);
+  ultTick();
+}
+function ultTick(){
+  const now = Date.now();
+  const row = $('ultRow');
+  if (!row) return;
+  const btns = row.querySelectorAll('button[data-ult]');
+  btns.forEach(b => {
+    const name = b.dataset.ult;
+    const foe = ultFoes.find(c => c.champion === name) || {};
+    const until = ultUntil[name] || 0;
+    const left = until - now;
+    const total = ultTotal[name] || 120;
+    const ring = b.querySelector('.ufg');
+    const small = b.querySelector('small');
+    if (ring){
+      ring.style.strokeDasharray = ULT_RING.toFixed(2);
+      const frac = left > 0 ? Math.max(0, Math.min(1, left / (total * 1000))) : 0;
+      ring.style.strokeDashoffset = (ULT_RING * frac).toFixed(2);
+    }
+    b.classList.toggle('out', !!foe.dead);
+    if (left > 0){
+      b.classList.add('run');
+      b.classList.remove('up');
+      b.classList.toggle('crit', left < 35000);
+      small.textContent = mmss(left / 1000);
+      ultWas[name] = true;
+    } else {
+      if (ultWas[name]){
+        delete ultWas[name];
+        delete ultUntil[name];
+        delete ultTotal[name];
+        ultUpAt[name] = now;
+        saveUlts();
+        sfx.up();
+        sayLine('ultReady', {champ: name});
+      }
+      b.classList.remove('run', 'crit');
+      const fresh = ultUpAt[name] && now - ultUpAt[name] < 6000;
+      b.classList.toggle('up', !!fresh);
+      small.textContent = fresh ? 'R ✓' : 'R';
+    }
+  });
+}
+$('ultRow').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ult]');
+  if (!b) return;
+  const name = b.dataset.ult;
+  const now = Date.now();
+  if (ultUntil[name] && ultUntil[name] > now){
+    delete ultUntil[name];
+    delete ultTotal[name];
+  } else {
+    const foe = ultFoes.find(c => c.champion === name) || {};
+    const secs = ultSeconds(foe.ult_cd, Number(foe.level) || 1);
+    ultUntil[name] = now + secs * 1000;
+    ultTotal[name] = secs;
+    ultUpAt[name] = 0;
+  }
+  sfx.click();
+  if (navigator.vibrate) navigator.vibrate(8);
+  saveUlts();
+  ultTick();
+});
+try {
+  const saved = JSON.parse(localStorage.getItem('riftUlts') || '{}');
+  ultKey = saved.key || '';
+  ultUntil = saved.until || {};
+  ultTotal = saved.total || {};
 } catch (e){}
 
 /* ------------------------------------------------- lanes (practice tool)
@@ -1781,10 +2326,10 @@ function bRow(c){
     ? '<div class="bitem" data-name="' + esc(it.name) + '"><img alt="" src="/item/' +
       it.id + '.png" onerror="this.remove()"></div>'
     : '<div class="bitem empty"></div>').join('');
-  return '<div class="brow' + (c.is_me ? ' me' : '') + (dead ? ' dead' : '') + '">' +
+  return '<div class="brow' + (c.is_me ? ' me' : '') + (dead ? ' dead' : '') + (c.fed ? ' fed' : '') + '">' +
     '<span class="bav">' + esc(initials(c.champion)) + iconHTML(c.champion) +
       (c.level ? '<span class="blvl">' + c.level + '</span>' : '') + '</span>' +
-    '<span class="bname">' + esc(c.champion) +
+    '<span class="bname">' + (c.fed ? '🔥 ' : '') + esc(c.champion) +
       (c.is_me ? '<span class="byou">' + t('YOU') + '</span>' : '') + '</span>' +
     (dead ? '<span class="bdead">' + Math.max(0, Math.ceil(c.respawn || 0)) + 's</span>' : '') +
     '<span class="bkda"><b>' + (c.kills || 0) + '/' + (c.deaths || 0) + '/' + (c.assists || 0) +
@@ -1854,14 +2399,16 @@ function renderGank(s){
   } else {
     const key = shown.map(x => x.champion).join(',') + '|' +
       (loud.length ? 'L' : 'Q') + '|' + missing.length;
-    if (key !== gankKey){
-      gankKey = key;
+    const lkey = lang + '|' + key;
+    if (lkey !== gankKey){
+      const same = key === String(gankKey).replace(/^(en|ar)\|/, '');
+      gankKey = lkey;
       gankLine = '';
       if (loud.length){
-        sfx.gank();
+        if (!same) sfx.gank();
         gankLine = loud.length > 1
           ? sayLine('missingMany', {n: loud.length})
-          : sayLine('missingOne', {champ: m.champion});
+          : sayLine(m.role === 'jungler' ? 'jgMissing' : 'missingOne', {champ: m.champion});
       }
     }
     el.classList.toggle('quiet', !loud.length);
@@ -2130,7 +2677,8 @@ const SAY = {
     ['Your farm is crying! Stop staring and last-hit something!', 'الفارم بتاعك عيّط! بلاش تبص على الشاشة وخد لاست هيت!'],
     ["Wake up! Those minions won't kill themselves!", 'اصحى بقى! المينيونز دي مش هتموت لوحدها!'],
     ["You're behind on farm! Stop dancing and start hitting!", 'إنت ورا في الفارم! بلاش رقص وابدأ اضرب!'],
-    ['Farm first, fight later! Go clear that wave!', 'الفارم الأول والفايت بعدين! روح نضّف الويڤ دي!']
+    ['Farm first, fight later! Go clear that wave!', 'الفارم الأول والفايت بعدين! روح نضّف الويڤ دي!'],
+    ["You're behind in farm! Focus up and catch the wave!", 'إنت متأخر في الفارم، ركّز شوية.']
   ],
   dragonJg: [
     ['Enemy jungler is on dragon! Go steal it or take his camps!', 'الجنغل بتاعهم على الدراجون! روح اسرقه أو خد الجل بتاعه!'],
@@ -2138,6 +2686,61 @@ const SAY = {
     ["Jungler spotted at dragon — don't let him get it for free!", 'الجنغل اتشاف عند الدراجون — متسيبهوش ياخده ببلاش!'],
     ['Enemy jungler is on dragon! Move or lose it!', 'الجنغل بتاعهم على الدراجون دلوقتي! اتحرك أو الدراجون راح!'],
     ["He's sneaking dragon! Go make his day terrible!", 'بيتسلل على الدراجون! روح بوّظ يومه!']
+  ],
+  jgMissing: [
+    ['Careful — the jungler {champ} is off the map!', 'خلي بالك، الجانجلر {champ} مختفي!'],
+    ['The jungler {champ} went missing! Watch your lane!', 'الجانجلر {champ} مختفي! خد بالك على لينك!'],
+    ['Heads up — {champ} is roaming! The jungler is gone!', 'خد بالك — {champ} بيجري في الماب! الجانجلر مش ظاهر!']
+  ],
+  dragon90: [
+    ['Dragon in ninety seconds — get your lane pushed!', 'فاضل ٩٠ ثانية على الدراجون، ادفع الويڤ بتاعك!'],
+    ['Ninety seconds to dragon. Reset and get there!', 'فاضل ٩٠ ثانية على الدراجون، ارجع واتحرك عليه!'],
+    ['Dragon spawns in ninety seconds. Set up vision!', 'الدراجون هيطلع بعد ٩٠ ثانية، جهّز الرؤية!']
+  ],
+  dragon60: [
+    ['One minute to dragon. Time to move!', 'فاضل دقيقة على الدراجون، وقت التحرك!'],
+    ['Dragon in sixty seconds — stop farming and group!', 'فاضل ٦٠ ثانية على الدراجون، بلاش فارم واتجمعوا!'],
+    ['Sixty seconds! Dragon is almost here!', 'فاضل ٦٠ ثانية! الدراجون قرب يطلع!']
+  ],
+  dragon30: [
+    ['Dragon in thirty seconds. Get ready!', 'فاضل ٣٠ ثانية على الدراجون، حضّر نفسك.'],
+    ['Thirty seconds to dragon! Be there!', 'فاضل ٣٠ ثانية على الدراجون، خليك هناك!'],
+    ['Dragon is up in thirty seconds — stop whatever you are doing!', 'الدراجون هيطلع بعد ٣٠ ثانية، سيب أي حاجة في إيدك!']
+  ],
+  baron90: [
+    ['Baron in ninety seconds — set up vision!', 'فاضل ٩٠ ثانية على البارون، جهّز الرؤية!'],
+    ['Ninety seconds to Baron. Push the wave!', 'فاضل ٩٠ ثانية على البارون، ادفع الويڤ!'],
+    ['Baron spawns in ninety seconds. Get ready!', 'البارون هيطلع بعد ٩٠ ثانية، استعد!']
+  ],
+  baron60: [
+    ['One minute to Baron! Group up!', 'فاضل دقيقة على البارون! اتجمعوا!'],
+    ['Baron in sixty seconds — stop farming and move!', 'فاضل ٦٠ ثانية على البارون، بلاش فارم واتحركوا!'],
+    ['Sixty seconds! Baron is almost here!', 'فاضل ٦٠ ثانية! البارون قرب يطلع!']
+  ],
+  baron30: [
+    ['Baron in thirty seconds. Get ready!', 'فاضل ٣٠ ثانية على البارون، حضّر نفسك.'],
+    ['Thirty seconds to Baron! Get in position!', 'فاضل ٣٠ ثانية على البارون، خد مكانك!'],
+    ['Baron is up in thirty seconds — move now!', 'البارون هيطلع بعد ٣٠ ثانية، اتحرك حالًا!']
+  ],
+  wardSoon: [
+    ['Ward up before it spawns! No vision, no warning!', 'حط وورد قبل ما يطلع! من غير رؤية مش هتشوف حاجة!'],
+    ['You are blind down there! Drop a ward before the objective!', 'إنت أعمى هناك! حط وورد قبل الأوبجكتيف!'],
+    ['No new vision on the map — go ward before it spawns!', 'مفيش وورد جديد على الماب — روح حط وورد قبل ما يطلع!']
+  ],
+  goldShop: [
+    ["You've got enough gold — see if you can back and buy!", 'معاك جولد كفاية، شوف لو تقدر ترجع تشتري.'],
+    ['Big gold in your pocket! Go spend it!', 'معاك فلوس كتير في جيبك! روح اصرفها!'],
+    ['You can afford a big item — go back and shop!', 'تقدر تشتري آيتم كبير — ارجع واشتري!']
+  ],
+  threatTop: [
+    ['Careful — {champ} is their strongest player!', 'خلي بالك من {champ}، هو أقوى واحد عندهم!'],
+    ['Watch out for {champ}! They are fed and dangerous!', 'خد بالك من {champ}! شبعان وخطر!'],
+    ['{champ} is the threat on the enemy team. Shut them down!', '{champ} هو الخطر الحقيقي عندهم. اقفله!']
+  ],
+  ultReady: [
+    ['{champ} ult is back up — careful!', 'ألتي {champ} رجع خلاص — خد بالك!'],
+    ['{champ} has their ult again! Play smart!', '{champ} معاه ألتي تاني! العب بذكاء!'],
+    ['Ult is ready for {champ} — expect it!', 'ألتي {champ} جاهز خلاص — استنيه!']
   ]
 };
 const sayLast = {};
@@ -2365,6 +2968,8 @@ function showFinish(s){
   const bits = [];
   if (s.game && s.game.time) bits.push(t('{0} played', mmss(s.game.time)));
   if (s.score) bits.push(t('Team kills {0} – {1}', s.score.us, s.score.them));
+  const mr = s.match_rec;
+  if (mr && mr.score != null) bits.push(t('Score {0}/100', mr.score));
   $('finSub').textContent = bits.join(' · ');
   if (key === finKey) return;
   finKey = key;
@@ -2414,12 +3019,16 @@ function funEvents(s){
   const nearId = s.lane_near ? s.lane_near.id : null;
   const farmId = s.farm_behind ? s.farm_behind.id : null;
   const dragonJgId = s.dragon_jg ? s.dragon_jg.id : null;
+  const threatId = s.threat_top ? s.threat_top.id : null;
+  const wardId = s.ward_remind ? s.ward_remind.id : null;
+  const shopId = s.shop_ready ? s.shop_ready.id : null;
 
   // first state of a game (or a restart) only sets the baseline — never celebrates
   if (!seen || gt < seen.t - 10 || me.kills < seen.kills || me.deaths < seen.deaths){
     seen = {t: gt, kills: me.kills, deaths: me.deaths, killId: killId, deathId: deathId,
             fbId: fbId, turretId: turretId, allyId: allyId, enemyId: enemyId, drakeId: drakeId,
-            itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId};
+            itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId,
+            threatId: threatId, wardId: wardId, shopId: shopId};
     wasDead = !!me.dead;
     return;
   }
@@ -2467,6 +3076,36 @@ function funEvents(s){
     showParty('warn', face, t('{0} ON DRAGON!', isAr() ? champ : champ.toUpperCase()),
               when + ' — ' + line, 3400);
     sfx.gank();
+  }
+
+  if (threatId != null && threatId !== seen.threatId){
+    seen.threatId = threatId;
+    const tt = s.threat_top;
+    const champ = String(tt.champion || '');
+    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+    const line = sayLine('threatTop', {champ});
+    const where = tt.position ? ' · ' + laneTag(tt.position) : '';
+    showParty('warn', face, t('{0} IS THEIR STRONGEST', isAr() ? champ : champ.toUpperCase()), line + where, 3400);
+    sfx.gank();
+  }
+
+  if (wardId != null && wardId !== seen.wardId){
+    seen.wardId = wardId;
+    const wr = s.ward_remind;
+    const objName = t(wr.objective === 'baron' ? 'Baron' : 'Dragon');
+    const line = sayLine('wardSoon');
+    showParty('warn', '🔦', t('WARD BEFORE IT SPAWNS'),
+      t('{0} in {1}s — place a ward', objName, Math.max(0, Math.round(wr.next_in))) + ' — ' + line, 3400);
+    sfx.warn();
+  }
+
+  if (shopId != null && shopId !== seen.shopId){
+    seen.shopId = shopId;
+    const sr = s.shop_ready;
+    const line = sayLine('goldShop');
+    showParty('good', '💰', t('GOLD READY'),
+      t('You are holding {0} gold — back and buy', Math.round(sr.gold)) + ' — ' + line, 3200);
+    sfx.item();
   }
 
   if (nearId != null && nearId !== seen.nearId){
@@ -2596,12 +3235,116 @@ function chipHTML(c, foe, i){
   const dead = !!c.dead;
   const secs = Math.max(0, Math.ceil(c.respawn || 0));
   const name = c.champion || '?';
+  const fed = !!(foe && c.fed);
+  const tip = name + (fed ? ' — ' + t('Strongest enemy') : '') +
+    (dead ? ' \u2014 ' + t('dead, {0}s', secs) : ' \u2014 ' + t('alive'));
   return '<span class="mate' + (dead ? ' out' : '') + (c.is_me ? ' me' : '') +
-        (foe ? ' foe' : '') + '"' + (i != null ? ' data-i="' + i + '"' : '') +
-        ' title="' + esc(name + (dead ? ' \u2014 ' + t('dead, {0}s', secs) : ' \u2014 ' + t('alive'))) + '">' +
+        (foe ? ' foe' : '') + (fed ? ' fed' : '') + '"' + (i != null ? ' data-i="' + i + '"' : '') +
+        ' title="' + esc(tip) + '">' +
     '<span class="mav">' + initials(name) + iconHTML(name) +
+    (fed ? '<i class="mfed">🔥</i>' : '') +
     (dead ? '<i class="mcd">' + secs + '</i>' : '') + '</span>' +
     '<span class="mname">' + esc(name) + '</span></span>';
+}
+
+/* --------------------------------------------- live extras: fight + gold */
+const RING_C = 2 * Math.PI * 16;
+function favHTML(c){
+  const dead = !!c.dead;
+  const name = c.champion || '?';
+  return '<span class="fav' + (dead ? ' out' : '') + (c.is_me ? ' me' : '') + '" title="' + esc(name) + '">' +
+    initials(name) + iconHTML(name) +
+    (dead ? '<i class="mcd">' + Math.max(0, Math.ceil(c.respawn || 0)) + '</i>' : '') + '</span>';
+}
+function renderFight(s){
+  const team = s.team || [], foes = s.enemies_full || [];
+  const aUs = team.filter(c => !c.dead).length;
+  const aThem = foes.filter(c => !c.dead).length;
+  setHTML($('fightUs'), team.map(favHTML).join(''));
+  const sc = $('fightScore');
+  sc.textContent = aUs + 'v' + aThem;
+  sc.className = aUs > aThem ? 'good' : aUs < aThem ? 'bad' : '';
+  const ready = aUs >= 4 && aUs >= aThem;
+  const vd = $('fightVerdict');
+  vd.textContent = t(ready ? 'READY' : 'NOT YET');
+  vd.className = 'hint ' + (ready ? 'ready' : 'wait');
+  // next objective ring: whichever of dragon / baron comes first
+  const wrap = $('ringWrap'), ring = $('ringFg'), txt = $('ringTxt'), lbl = $('ringLbl'), ico = $('ringIco');
+  const obj = s.objectives || {};
+  let best = null;
+  if (!aramNow){
+    for (const key of ['dragon', 'baron']){
+      const d = obj[key];
+      if (!d) continue;
+      const secs = Math.max(0, Math.round(Number(d.next_in) || 0));
+      const up = !!d.up && secs === 0;
+      const rank = up ? -1 : secs;
+      if (!best || rank < best.rank) best = {key, secs, up, rank};
+    }
+  }
+  wrap.classList.toggle('aram', !best);
+  if (best){
+    const cycle = best.key === 'baron' ? 360 : 300;
+    const frac = best.up ? 1 : Math.max(0, Math.min(1, 1 - best.secs / cycle));
+    ring.style.strokeDasharray = RING_C.toFixed(2);
+    ring.style.strokeDashoffset = (RING_C * (1 - frac)).toFixed(2);
+    wrap.classList.toggle('urgent', !best.up && best.secs <= 30);
+    wrap.classList.toggle('up', best.up);
+    ico.textContent = best.key === 'baron' ? '👑' : '🐉';
+    txt.textContent = best.up ? t('UP') : mmss(best.secs);
+    lbl.textContent = t(best.key === 'baron' ? 'Baron' : 'Dragon');
+  } else {
+    txt.textContent = '';
+    lbl.textContent = '';
+  }
+  // tracked enemy cooldowns, longest remaining first
+  const now = Date.now();
+  const cds = [];
+  for (const name in ultUntil){
+    const left = ultUntil[name] - now;
+    if (left > 0) cds.push({left, who: name + ' R'});
+  }
+  for (const name in spellUntil){
+    const left = spellUntil[name] - now;
+    if (left > 0) cds.push({left, who: name});
+  }
+  cds.sort((a, b) => b.left - a.left);
+  $('fightInfo').textContent = cds.length
+    ? t('Enemy CDs: {0}', cds.slice(0, 3).map(x => x.who + ' ' + mmss(x.left / 1000)).join(' · '))
+    : t('No enemy cooldowns tracked');
+}
+function renderGold(s){
+  const pts = (s.gold_series && s.gold_series.pts) || [];
+  const nowNode = $('goldNow'), sv = $('goldGraph');
+  if (!pts.length){
+    nowNode.textContent = '—';
+    nowNode.className = '';
+    sv.classList.add('empty');
+    $('goldLine').setAttribute('points', '');
+    $('goldArea').setAttribute('d', '');
+    return;
+  }
+  const last = pts[pts.length - 1];
+  const diff = last[1] - last[2];
+  nowNode.textContent = signed(diff / 1000, 'k') + '*';
+  nowNode.className = cls(diff);
+  sv.classList.toggle('neg', diff < 0);
+  sv.classList.remove('empty');
+  const t0 = pts[0][0], t1 = last[0];
+  const span = Math.max(1, t1 - t0);
+  let maxAbs = 1500;
+  pts.forEach(p => { maxAbs = Math.max(maxAbs, Math.abs(p[1] - p[2])); });
+  const coords = pts.map(p => {
+    const x = pts.length === 1 ? 298 : 2 + ((p[0] - t0) / span) * 296;
+    const y = 28 - ((p[1] - p[2]) / maxAbs) * 22;
+    return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  });
+  $('goldLine').setAttribute('points', coords.map(c => c[0] + ',' + c[1]).join(' '));
+  $('goldArea').setAttribute('d', 'M' + coords[0][0] + ',28 ' +
+    coords.map(c => 'L' + c[0] + ',' + c[1]).join(' ') + ' L' + coords[coords.length - 1][0] + ',28 Z');
+  const dot = $('goldDot');
+  dot.setAttribute('cx', coords[coords.length - 1][0]);
+  dot.setAttribute('cy', coords[coords.length - 1][1]);
 }
 
 /* ------------------------------------------------------- champion select */
@@ -2752,6 +3495,7 @@ function render(s){
   }
   $('opMeta').classList.toggle('hide', !$('opMeta').textContent);
   setupSpells(op);
+  setupUlts(s.enemies_full || []);
 
   $('tCs').textContent = me.cs;
   $('tCspm').textContent = (me.cs_per_min || 0).toFixed(1);
@@ -2829,6 +3573,9 @@ function render(s){
   const tallyNode = $('tally');
   tallyNode.innerHTML = taken.join('  ·  ');
   tallyNode.classList.toggle('hide', !taken.length);
+
+  renderFight(s);
+  renderGold(s);
 
   const tipsNode = $('tips');
   const h = window.innerHeight;
@@ -3130,6 +3877,395 @@ mapSchedule(400);
   }, true);
 })();
 
+/* ------------------------------------------- look: theme, widgets, fx, full */
+const THEMES = [
+  {id: 'default', name: 'Default', sw: ['#0b0f14', '#141a22', '#6ea8fe'], meta: '#0b0f14'},
+  {id: 'gold', name: 'Hextech Gold', sw: ['#070b10', '#10171f', '#c8aa6e'], meta: '#070b10'},
+  {id: 'purple', name: 'Neon Purple', sw: ['#0b0614', '#150d24', '#b07cff'], meta: '#0b0614'},
+  {id: 'amoled', name: 'AMOLED Black', sw: ['#000000', '#0a0a0a', '#3ddc97'], meta: '#000000'}
+];
+const WIDGETS = [
+  ['champCard', 'Champion & lane'], ['killCard', 'Kills & objectives'], ['gearCard', 'Items & stats'],
+  ['fightCard', 'Teamfight readiness'], ['goldCard', 'Gold lead*'], ['timerCard', 'Enemy timers'],
+  ['tipsCard', 'What to do']
+];
+let theme = 'default', fxOn = true, zenOn = false, hiddenWidgets = [];
+try { theme = localStorage.getItem('riftTheme') || 'default'; } catch (e) {}
+if (!THEMES.some(x => x.id === theme)) theme = 'default';
+try { fxOn = localStorage.getItem('riftFx') !== '0'; } catch (e) {}
+try { hiddenWidgets = JSON.parse(localStorage.getItem('riftWidgets') || '[]') || []; } catch (e) {}
+if (!Array.isArray(hiddenWidgets)) hiddenWidgets = [];
+
+function applyTheme(){
+  const th = THEMES.find(x => x.id === theme) || THEMES[0];
+  if (theme === 'default') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = theme;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', th.meta);
+}
+function applyFx(){ document.body.classList.toggle('fx', fxOn); }
+function applyWidgets(){
+  WIDGETS.forEach(([id]) => { const el = $(id); if (el) el.classList.toggle('hide', hiddenWidgets.indexOf(id) >= 0); });
+}
+function paintLook(){
+  $('themeOpts').innerHTML = THEMES.map(th =>
+    '<button class="themeBtn' + (th.id === theme ? ' on' : '') + '" type="button" data-theme="' + th.id + '">' +
+    '<span class="sw">' + th.sw.map(c => '<i style="background:' + c + '"></i>').join('') + '</span>' +
+    '<span>' + esc(t(th.name)) + '</span></button>').join('');
+  $('widgetOpts').innerHTML = WIDGETS.map(([id, key]) =>
+    '<button class="wgBtn' + (hiddenWidgets.indexOf(id) < 0 ? ' on' : '') + '" type="button" data-widget="' + id + '">' +
+    esc(t(key)) + '</button>').join('');
+  $('fxBtn').classList.toggle('on', fxOn);
+  $('fsBtn').classList.toggle('on', !!(document.fullscreenElement || zenOn));
+  $('pcBtn').classList.toggle('hide', !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
+  $('fsExit').title = t('Exit fullscreen');
+}
+function toggleFs(){
+  if (zenOn || document.fullscreenElement){
+    zenOn = false;
+    document.body.classList.remove('fs');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    paintLook();
+    return;
+  }
+  const root = document.documentElement;
+  if (root.requestFullscreen){
+    root.requestFullscreen()
+      .then(() => { document.body.classList.add('fs'); paintLook(); })
+      .catch(() => { zenOn = true; document.body.classList.add('fs'); paintLook(); });
+  } else {
+    zenOn = true;
+    document.body.classList.add('fs');
+    paintLook();
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && !zenOn) document.body.classList.remove('fs');
+  paintLook();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('lookSheet').classList.contains('hide')){ $('lookSheet').classList.add('hide'); return; }
+  if (!$('statsSheet').classList.contains('hide')){ closeStats(); return; }
+  if (!finish.classList.contains('hide')){ finClosed = finKey; hideFinish(); return; }
+  if (zenOn || document.fullscreenElement){ toggleFs(); return; }
+  if (boardOpen){ closeBoard(); return; }
+  if (mateOpen != null){ closeMate(); return; }
+});
+function openLook(){ paintLook(); $('lookSheet').classList.remove('hide'); sfx.click(); }
+$('menuBtn').addEventListener('click', openLook);
+$('lookClose').addEventListener('click', () => { $('lookSheet').classList.add('hide'); sfx.click(); });
+$('lookSheet').addEventListener('click', e => { if (e.target === $('lookSheet')) $('lookSheet').classList.add('hide'); });
+$('themeOpts').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme]');
+  if (!b || b.dataset.theme === theme) return;
+  theme = b.dataset.theme;
+  try { localStorage.setItem('riftTheme', theme); } catch (err) {}
+  applyTheme();
+  paintLook();
+  sfx.click();
+});
+$('widgetOpts').addEventListener('click', e => {
+  const b = e.target.closest('[data-widget]');
+  if (!b) return;
+  const id = b.dataset.widget;
+  const i = hiddenWidgets.indexOf(id);
+  if (i >= 0) hiddenWidgets.splice(i, 1); else hiddenWidgets.push(id);
+  try { localStorage.setItem('riftWidgets', JSON.stringify(hiddenWidgets)); } catch (err) {}
+  applyWidgets();
+  paintLook();
+  sfx.click();
+  if (lastState) render(lastState);
+});
+$('fxBtn').addEventListener('click', () => {
+  fxOn = !fxOn;
+  try { localStorage.setItem('riftFx', fxOn ? '1' : '0'); } catch (err) {}
+  applyFx();
+  paintLook();
+  sfx.click();
+});
+$('fsBtn').addEventListener('click', () => { sfx.click(); toggleFs(); $('lookSheet').classList.add('hide'); });
+$('fsExit').addEventListener('click', () => { sfx.click(); toggleFs(); });
+$('pcBtn').addEventListener('click', async () => {
+  sfx.click();
+  $('lookSheet').classList.add('hide');
+  let d = null;
+  try { const r = await fetch('/companion/open', {cache: 'no-store'}); d = await r.json(); } catch (err) {}
+  if (d && d.ok) showParty('good', '🖥', t('PC MINI WINDOW'), t('Opened in the corner of your PC screen'), 2600);
+  else showParty('warn', '🖥', t('PC MINI WINDOW'), t('Could not open the mini window'), 2600);
+});
+
+/* --------------------------------------------------- stats & match history */
+let statsOpen = false, statsData = null, statsDetail = null, statsLoading = false;
+let clearArm = 0, clearTimer = 0;
+
+function stDate(at){
+  const d = new Date((Number(at) || 0) * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function stResLit(r){ return r === 'win' ? ['w', 'Win'] : r === 'lose' ? ['l', 'Loss'] : ['d', 'Draw']; }
+function stScoreCls(v){ return v >= 75 ? 'hi' : v >= 50 ? 'mid' : 'lo'; }
+function savHTML(champ){
+  const name = champ || '?';
+  return '<span class="sav">' + initials(name) + iconHTML(name) + '</span>';
+}
+function stLine(pts){
+  if (!pts || pts.length < 2) return '';
+  let x0 = Infinity, x1 = -Infinity, yMin = Infinity, yMax = -Infinity;
+  pts.forEach(p => {
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < yMin) yMin = p[1];
+    if (p[1] > yMax) yMax = p[1];
+  });
+  const lo = Math.min(0, yMin), hi = Math.max(0, yMax);
+  const spanY = (hi - lo) || 1, spanX = (x1 - x0) || 1;
+  const X = v => 2 + ((v - x0) / spanX) * 316;
+  const Y = v => 64 - ((v - lo) / spanY) * 56;
+  const d = pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1));
+  const base = Y(0).toFixed(1);
+  const area = X(x0).toFixed(1) + ',' + base + ' ' + d.join(' ') + ' ' + X(x1).toFixed(1) + ',' + base;
+  const zero = lo < 0 ? '<line x1="2" y1="' + base + '" x2="318" y2="' + base + '"/>' : '';
+  return '<svg viewBox="0 0 320 70" preserveAspectRatio="none">' + zero +
+    '<polyline class="area" points="' + area + '"/><polyline points="' + d.join(' ') + '"/></svg>';
+}
+function statsSummary(ms){
+  const n = ms.length;
+  const wins = ms.filter(m => m.result === 'win').length;
+  const sum = f => ms.reduce((a, m) => a + (Number(f(m)) || 0), 0);
+  const avg = (arr, f) => arr.length ? arr.reduce((a, m) => a + (Number(f(m)) || 0), 0) / arr.length : 0;
+  const maxBy = f => ms.reduce((best, m) => !best || f(m) > f(best) ? m : best, null);
+  const bestScoreM = maxBy(m => Number(m.score) || 0);
+  const bestKdaM = maxBy(m => Number(m.kda) || 0);
+  const mostKillsM = maxBy(m => Number(m.kills) || 0);
+  const bestCsmM = maxBy(m => Number(m.cs_per_min) || 0);
+  const highCsM = maxBy(m => Number(m.cs) || 0);
+  let run = 0, bestRun = 0;
+  ms.forEach(m => {
+    if (m.result === 'win'){ run++; if (run > bestRun) bestRun = run; } else run = 0;
+  });
+  const byChamp = {};
+  ms.forEach(m => {
+    const name = m.champion || '?';
+    const c = byChamp[name] || (byChamp[name] = {name, n: 0, w: 0, s: 0});
+    c.n++;
+    if (m.result === 'win') c.w++;
+    c.s += Number(m.score) || 0;
+  });
+  const champs = Object.keys(byChamp).map(k => byChamp[k])
+    .sort((a, b) => b.n - a.n || (b.s / b.n) - (a.s / a.n)).slice(0, 5);
+  const newer = ms.slice(-5), older = ms.slice(-10, -5);
+  const imp = older.length ? {
+    score: [avg(newer, m => m.score), avg(older, m => m.score)],
+    csm: [avg(newer, m => m.cs_per_min), avg(older, m => m.cs_per_min)],
+    kda: [avg(newer, m => m.kda), avg(older, m => m.kda)]
+  } : null;
+  return {
+    n, wins, avgScore: sum(m => m.score) / n,
+    bestScore: Math.round(Number(bestScoreM && bestScoreM.score) || 0),
+    bestScoreM, bestKdaM, mostKillsM, bestCsmM, highCsM, bestRun, champs, imp,
+    newerN: newer.length, olderN: older.length, trend: ms.slice(-10)
+  };
+}
+function statsDetailHTML(m){
+  const rk = stResLit(m.result)[1];
+  const sc = Math.round(Number(m.score) || 0);
+  const parts = m.parts || {};
+  const pv = v => Number(v) || 0;
+  let h = '<button class="stBack" id="statsBack" type="button">‹ ' + esc(t('Back')) + '</button>';
+  const sub = [t(rk), m.position ? laneTag(m.position) : '', m.mode || '', stDate(m.at)].filter(Boolean).join(' · ');
+  h += '<div class="stDetailTop">' + savHTML(m.champion) +
+    '<div class="stDetailName"><b>' + esc(m.champion || '?') + '</b><small>' + esc(sub) + '</small></div>' +
+    '<span class="stScore ' + stScoreCls(sc) + '"><b>' + sc + '</b><span>/100</span></span></div>';
+  const goldIn = Number(m.gold) || 0;
+  const goldStr = goldIn >= 1000 ? (Math.round(goldIn / 100) / 10).toFixed(1) + 'k' : String(Math.round(goldIn));
+  const cells = [
+    [(m.kills || 0) + '/' + (m.deaths || 0) + '/' + (m.assists || 0), 'K/D/A'],
+    [m.cs || 0, 'CS'],
+    [Number(m.cs_per_min || 0).toFixed(1), 'CS/min'],
+    [m.kp != null ? m.kp + '%' : '—', 'KP'],
+    [Number(m.vision || 0), 'Vision'],
+    [goldStr, 'Gold']
+  ];
+  h += '<div class="stStrip">' + cells.map(([v, k]) =>
+    '<div class="stCell"><b>' + esc(String(v)) + '</b><span>' + esc(t(k)) + '</span></div>').join('') + '</div>';
+  const rows = [
+    ['KDA', pv(parts.kda), 30, v => v.toFixed(1)],
+    ['Farm', pv(parts.farm), 25, v => v.toFixed(1)],
+    ['Kill share', pv(parts.kp), 15, v => v.toFixed(1)],
+    ['Vision', pv(parts.vision), 10, v => v.toFixed(1)],
+    ['Result', pv(parts.result), 20, v => v.toFixed(0)]
+  ];
+  h += '<div class="stSec"><div class="stH">' + esc(t('Score breakdown')) + '</div><div class="stBreak">' +
+    rows.map(([k, v, mx, f]) => '<div class="stBrow"><span>' + esc(t(k)) + '</span><span class="bar"><i style="width:' +
+      Math.max(0, Math.min(100, Math.round(v / mx * 100))) + '%"></i></span><span>' +
+      esc(f(Math.max(0, v))) + '/' + mx + '</span></div>').join('') + '</div></div>';
+  const ser = m.series || [];
+  let charts = '';
+  if (ser.length >= 2){
+    charts += '<div class="stChart"><b>' + esc(t('CS over time')) + '</b>' +
+      stLine(ser.map(p => [p[0], p[3] || 0])) + '</div>';
+    charts += '<div class="stChart"><b>' + esc(t('My gold over time')) + '</b>' +
+      stLine(ser.map(p => [p[0], p[4] || 0])) + '</div>';
+    const lead = stLine(ser.map(p => [p[0], (p[1] || 0) - (p[2] || 0)]));
+    if (lead) charts += '<div class="stChart"><b>' + esc(t('Team gold lead*')) + '</b>' + lead + '</div>';
+  }
+  h += '<div class="stSec"><div class="stH">' + esc(t('Farming and gold')) + '</div>' +
+    (charts || '<div class="stNote">' + esc(t('Not enough data for this game')) + '</div>') + '</div>';
+  const items = (m.items || []).filter(Boolean);
+  h += '<div class="stSec"><div class="stH">' + esc(t('Items')) + '</div><div class="stNote">' +
+    esc(items.length ? items.join(' · ') : t('none')) + '</div></div>';
+  return h;
+}
+function paintStats(){
+  const body = $('statsBody');
+  const raw = (statsData && statsData.matches) || [];
+  const ms = raw.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (statsLoading && !statsData){
+    body.innerHTML = '<div class="stEmpty"><b>…</b></div>';
+    return;
+  }
+  if (statsDetail != null && ms[statsDetail]){
+    body.innerHTML = statsDetailHTML(ms[statsDetail]);
+    return;
+  }
+  statsDetail = null;
+  if (!ms.length){
+    body.innerHTML = '<div class="stEmpty"><b>' + esc(t('No games saved yet')) + '</b><p>' +
+      esc(t('Finish a game while Rift Live is running and it lands here — score, farm, gold and records.')) +
+      '</p></div>';
+    return;
+  }
+  const sm = statsSummary(ms);
+  const winPct = Math.round(sm.wins / sm.n * 100);
+  const tile = (v, k) => '<div class="stTile"><b>' + esc(String(v)) + '</b><span>' + esc(t(k)) + '</span></div>';
+  let h = '<div class="stTiles">' + tile(sm.n, 'Games') + tile(winPct + '%', 'Win rate') +
+    tile(Math.round(sm.avgScore), 'Avg score') + tile(sm.bestScore, 'Best score') + '</div>';
+  h += '<div class="stSec"><div class="stH">' + esc(t('Performance trend')) + '</div><div class="stBars">' +
+    sm.trend.map(m => {
+      const sc = Math.round(Number(m.score) || 0);
+      return '<div class="stBar' + (m.result === 'win' ? ' win' : '') + '"><i style="height:' +
+        Math.max(4, Math.min(100, sc)) + '%"></i><em>' + sc + '</em></div>';
+    }).join('') + '</div></div>';
+  const recs = [
+    [sm.bestScore, 'Best score', sm.bestScoreM],
+    [sm.bestKdaM ? Number(sm.bestKdaM.kda || 0).toFixed(2) : '—', 'Best KDA', sm.bestKdaM],
+    [sm.mostKillsM ? sm.mostKillsM.kills : '—', 'Most kills', sm.mostKillsM],
+    [sm.bestCsmM ? Number(sm.bestCsmM.cs_per_min || 0).toFixed(1) : '—', 'Best CS/min', sm.bestCsmM],
+    [sm.highCsM ? sm.highCsM.cs : '—', 'Highest CS', sm.highCsM],
+    [sm.bestRun, 'Longest win streak', null]
+  ];
+  h += '<div class="stSec"><div class="stH">' + esc(t('Personal records')) + '</div><div class="stRecs">' +
+    recs.map(([v, k, m]) => '<div class="stRec"><b>' + esc(String(v)) + '</b><span>' + esc(t(k)) + '</span>' +
+      (m ? '<small>' + esc(m.champion || '') + ' · ' + esc(stDate(m.at)) + '</small>'
+         : (sm.bestRun > 1 ? '<small>' + esc(t('{0} wins in a row', sm.bestRun)) + '</small>' : '')) +
+      '</div>').join('') + '</div></div>';
+  h += '<div class="stSec"><div class="stH">' + esc(t('Most-played champions')) + '</div><div class="stChamps">' +
+    sm.champs.map(c => '<div class="stChamp">' + savHTML(c.name) + '<b>' + esc(c.name) + '</b><span>' +
+      c.n + ' · ' + Math.round(c.w / c.n * 100) + '% · ' + Math.round(c.s / c.n) + '</span></div>').join('') +
+    '</div></div>';
+  if (sm.imp){
+    const cell = (label, pair, fmt) => {
+      const a = pair[0], b = pair[1], d = a - b;
+      return '<div><b class="' + cls(d) + '">' + fmt(a) + ' (' + signed(d) + ')</b><span>' + esc(t(label)) + '</span></div>';
+    };
+    h += '<div class="stSec"><div class="stH">' + esc(t('Improvement')) + '</div><div class="stImp">' +
+      cell('Score', sm.imp.score, v => Math.round(v)) +
+      cell('CS/min', sm.imp.csm, v => v.toFixed(1)) +
+      cell('KDA', sm.imp.kda, v => v.toFixed(2)) +
+      '</div><div class="stNote">' + esc(t('Previous 5')) + ' (' + sm.olderN + ') → ' +
+      esc(t('Last 5')) + ' (' + sm.newerN + ')</div></div>';
+  }
+  const armed = clearArm > Date.now();
+  h += '<div class="stSec"><div class="stH">' + esc(t('Match history')) + '</div><div class="stRows">' +
+    ms.map((m, i) => {
+      const [rc, rk] = stResLit(m.result);
+      const sc = Math.round(Number(m.score) || 0);
+      return '<button class="stRow' + (m.result === 'lose' ? ' loss' : '') + '" type="button" data-match="' + i + '">' +
+        savHTML(m.champion) + '<span class="stRowMain"><b>' + esc(m.champion || '?') +
+        '<i class="' + rc + '">' + esc(t(rk)) + '</i></b><small>' +
+        (m.kills || 0) + '/' + (m.deaths || 0) + '/' + (m.assists || 0) + ' · ' + (m.cs || 0) + ' ' + esc(t('CS')) +
+        ' · ' + esc(t('Lv {0}', m.level || '?')) + ' · ' + mmss(m.duration || 0) + ' · ' + esc(stDate(m.at)) +
+        '</small></span><span class="stScore ' + stScoreCls(sc) + '"><b>' + sc + '</b><span>/100</span></span></button>';
+    }).reverse().join('') + '</div>' +
+    '<button class="stClear' + (armed ? ' armed' : '') + '" id="statsClear" type="button">' +
+    esc(t(armed ? 'Tap again to clear all' : 'Clear history')) + '</button></div>';
+  body.innerHTML = h;
+}
+async function loadStats(){
+  statsLoading = true;
+  if (statsOpen) paintStats();
+  try {
+    const r = await fetch('/history', {cache: 'no-store'});
+    const d = await r.json();
+    statsData = d && Array.isArray(d.matches) ? d : {matches: []};
+  } catch (e) {
+    if (!statsData) statsData = {matches: []};
+  }
+  statsLoading = false;
+  if (statsOpen) paintStats();
+}
+function openStats(){
+  closeMate();
+  closeBoard();
+  $('lookSheet').classList.add('hide');
+  statsOpen = true;
+  statsDetail = null;
+  clearArm = 0;
+  $('statsSheet').classList.remove('hide');
+  sfx.click();
+  loadStats();
+}
+function closeStats(){
+  statsOpen = false;
+  $('statsSheet').classList.add('hide');
+}
+$('statsClose').addEventListener('click', () => { sfx.click(); closeStats(); });
+$('statsSheet').addEventListener('click', e => { if (e.target === $('statsSheet')) closeStats(); });
+$('statsBtn').addEventListener('click', openStats);
+$('waitStats').addEventListener('click', openStats);
+$('finStats').addEventListener('click', () => { finClosed = finKey; hideFinish(); openStats(); });
+$('statsBody').addEventListener('click', async e => {
+  if (e.target.closest('#statsBack')){
+    statsDetail = null;
+    sfx.click();
+    paintStats();
+    $('statsBody').scrollTop = 0;
+    return;
+  }
+  const row = e.target.closest('button[data-match]');
+  if (row){
+    statsDetail = Number(row.dataset.match);
+    sfx.click();
+    paintStats();
+    $('statsBody').scrollTop = 0;
+    return;
+  }
+  if (e.target.closest('#statsClear')){
+    const now = Date.now();
+    if (clearArm > now){
+      clearArm = 0;
+      clearTimeout(clearTimer);
+      sfx.click();
+      try { await fetch('/history/clear', {cache: 'no-store'}); } catch (err) {}
+      statsDetail = null;
+      await loadStats();
+      return;
+    }
+    clearArm = now + 4000;
+    sfx.warn();
+    paintStats();
+    clearTimeout(clearTimer);
+    clearTimer = setTimeout(() => {
+      if (clearArm && Date.now() >= clearArm){
+        clearArm = 0;
+        if (statsOpen && statsDetail == null) paintStats();
+      }
+    }, 4100);
+  }
+});
+
 /* -------------------------------------------------------------------- poll */
 let lastGood = 0;
 let tipPage = 0, tipsSig = '', tipAt = Date.now();
@@ -3215,6 +4351,10 @@ updBtn.addEventListener('click', async () => {
 paintUpd();
 checkUpdate(false, false);
 setInterval(() => { if (!updBusy) checkUpdate(false, false); }, 30 * 60 * 1000);
+applyTheme();
+applyFx();
+applyWidgets();
+paintLook();
 applyLangUI();
 tick();
 setInterval(tick, 1000);
