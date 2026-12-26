@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#06090f">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -11,26 +11,64 @@
 <title>Rift Live</title>
 <style>
   :root{
+    --bg:#06090f; --card:#0d131d; --card2:#131c29; --line:#332d20;
+    --text:#f3ead6; --dim:#a89a7c; --good:#4be3a2; --bad:#ff6060;
+    --warn:#f3c56d; --accent:#e2c47e; --accent-rgb:226,196,126; --tf:1;
+    --hdrbg:rgba(6,10,16,.92);
+    --bgv:radial-gradient(900px 420px at 50% -8%,rgba(226,196,126,.10),transparent 62%),
+      radial-gradient(700px 420px at 100% 105%,rgba(44,90,170,.08),transparent 62%),#06090f;
+    --card-fill:linear-gradient(180deg,#101825 0%,#0a0f17 100%);
+    --card-edge:linear-gradient(140deg,#5c4a28 0%,#ecd18e 16%,#8a7038 34%,#f7e5ab 52%,#8a7038 70%,#dcc07a 86%,#4f4226 100%);
+    --card-glow:rgba(226,196,126,.2);
+  }
+  html[data-theme="hextech"]{
+    --bg:#06090f; --card:#0d131d; --card2:#131c29; --line:#332d20;
+    --text:#f3ead6; --dim:#a89a7c; --good:#4be3a2; --bad:#ff6060;
+    --warn:#f3c56d; --accent:#e2c47e; --accent-rgb:226,196,126; --hdrbg:rgba(6,10,16,.92);
+    --bgv:radial-gradient(900px 420px at 50% -8%,rgba(226,196,126,.10),transparent 62%),
+      radial-gradient(700px 420px at 100% 105%,rgba(44,90,170,.08),transparent 62%),#06090f;
+    --card-fill:linear-gradient(180deg,#101825 0%,#0a0f17 100%);
+    --card-edge:linear-gradient(140deg,#5c4a28 0%,#ecd18e 16%,#8a7038 34%,#f7e5ab 52%,#8a7038 70%,#dcc07a 86%,#4f4226 100%);
+    --card-glow:rgba(226,196,126,.2);
+  }
+  html[data-theme="blue"]{
     --bg:#0b0f14; --card:#141a22; --card2:#1a2230; --line:#243040;
     --text:#e8eef7; --dim:#8b9bb0; --good:#3ddc97; --bad:#ff5d5d;
-    --warn:#ffc857; --accent:#6ea8fe; --tf:1; --hdrbg:rgba(11,15,20,.92);
+    --warn:#ffc857; --accent:#6ea8fe; --accent-rgb:110,168,254; --hdrbg:rgba(11,15,20,.92);
+    --bgv:#0b0f14;
+    --card-fill:linear-gradient(180deg,#141a22,#10151c);
+    --card-edge:linear-gradient(180deg,#243040,#1c2634);
+    --card-glow:transparent;
   }
   html[data-theme="gold"]{
     --bg:#070b10; --card:#10171f; --card2:#16202b; --line:#2a3440;
-    --text:#f0e6d2; --dim:#a09478; --warn:#f0c36d; --accent:#c8aa6e;
-    --hdrbg:rgba(7,11,16,.94);
+    --text:#f0e6d2; --dim:#a09478; --good:#3ddc97; --bad:#ff5d5d;
+    --warn:#f0c36d; --accent:#c8aa6e; --accent-rgb:200,170,110; --hdrbg:rgba(7,11,16,.94);
+    --bgv:#070b10;
+    --card-fill:linear-gradient(180deg,#111a23,#0c1219);
+    --card-edge:linear-gradient(180deg,#33404f,#222d3a);
+    --card-glow:transparent;
   }
   html[data-theme="purple"]{
     --bg:#0b0614; --card:#150d24; --card2:#1f1436; --line:#33225a;
-    --text:#ece4ff; --dim:#9a8cc0; --bad:#ff5d8f; --warn:#ffd166; --accent:#b07cff;
-    --hdrbg:rgba(11,6,20,.94);
+    --text:#ece4ff; --dim:#9a8cc0; --good:#3ddc97; --bad:#ff5d8f;
+    --warn:#ffd166; --accent:#b07cff; --accent-rgb:176,124,255; --hdrbg:rgba(11,6,20,.94);
+    --bgv:#0b0614;
+    --card-fill:linear-gradient(180deg,#150d24,#110a1d);
+    --card-edge:linear-gradient(180deg,#33225a,#261a45);
+    --card-glow:transparent;
   }
   html[data-theme="amoled"]{
     --bg:#000000; --card:#0a0a0a; --card2:#121212; --line:#222222;
-    --text:#e8eef7; --dim:#8a9099; --hdrbg:rgba(0,0,0,.94);
+    --text:#e8eef7; --dim:#8a9099; --good:#3ddc97; --bad:#ff5d5d;
+    --accent:#6ea8fe; --accent-rgb:110,168,254; --hdrbg:rgba(0,0,0,.94);
+    --bgv:#000000;
+    --card-fill:linear-gradient(#0a0a0a,#0a0a0a);
+    --card-edge:linear-gradient(#222222,#222222);
+    --card-glow:transparent;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--text);
+  html,body{margin:0;background:var(--bgv);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
     overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
   body{padding-bottom:env(safe-area-inset-bottom);min-height:100vh;min-height:100dvh;
@@ -40,6 +78,7 @@
 
   header{position:sticky;top:0;z-index:5;background:var(--hdrbg);
     backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    box-shadow:0 1px 0 var(--card-glow),0 6px 18px rgba(0,0,0,.28);
     padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
     display:flex;align-items:center;gap:9px}
   .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto}
@@ -64,7 +103,9 @@
   .clock{margin-inline-start:10px;font-variant-numeric:tabular-nums;font-size:calc(15px * var(--tf));
     color:var(--dim);font-weight:600}
 
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  .card{background:var(--card-fill) padding-box,var(--card-edge) border-box;
+    border:1px solid transparent;border-radius:16px;
+    box-shadow:0 1px 0 var(--card-glow),0 10px 24px rgba(0,0,0,.32);
     padding:14px;margin-top:12px;flex:1 0 auto;display:flex;flex-direction:column;
     justify-content:center}
   #game{flex:1 1 auto;display:flex;flex-direction:column}
@@ -74,18 +115,37 @@
   .label{font-size:calc(11px * var(--tf));text-transform:uppercase;letter-spacing:.09em;color:var(--dim);
     font-weight:700}
 
-  /* lane duel */
-  .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
-  .side{text-align:center}
+  /* lane duel: each side carries its champion's splash art behind the info */
+  .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+  .side{text-align:center;position:relative;overflow:hidden;border-radius:13px;
+    padding:9px 6px 8px;border:1px solid rgba(var(--accent-rgb),.28);
+    background:var(--card2);transition:box-shadow .35s ease,border-color .35s ease}
+  .side.them{border-color:rgba(255,96,96,.24)}
+  .side::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(6,9,14,.14) 0%,rgba(6,9,14,.42) 48%,rgba(6,9,14,.9) 100%)}
+  .spImg{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;
+    object-position:center 24%;opacity:0;transition:opacity .45s ease;pointer-events:none;
+    filter:saturate(1.05) contrast(1.02)}
+  .spImg.on{opacity:.92}
+  .side>*:not(.spImg){position:relative;z-index:2}
+  .side .who,.side .sub,.side .osub2{text-shadow:0 1px 3px rgba(0,0,0,.85)}
+  .side.me.lead{border-color:rgba(75,227,162,.55);box-shadow:0 0 16px rgba(75,227,162,.22)}
+  .side.them.lead{border-color:rgba(255,96,96,.55);box-shadow:0 0 16px rgba(255,96,96,.22)}
+  .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .advChip{font-size:calc(8px * var(--tf));font-weight:900;letter-spacing:.07em;text-transform:uppercase;
+    padding:2px 6px;border-radius:999px;border:1px solid var(--line);color:var(--dim);
+    background:var(--card);white-space:nowrap;line-height:1.2;transition:color .3s,border-color .3s,background .3s}
+  .advChip.pos{color:var(--good);border-color:rgba(75,227,162,.5);background:rgba(75,227,162,.1)}
+  .advChip.neg{color:var(--bad);border-color:rgba(255,96,96,.5);background:rgba(255,96,96,.1)}
   .side .who{font-size:calc(15px * var(--tf));font-weight:700;margin-top:6px;line-height:1.15;
     overflow-wrap:anywhere}
   .side .sub{font-size:calc(11px * var(--tf));color:var(--dim);margin-top:2px}
   .avatar{width:62px;height:62px;border-radius:50%;margin:0 auto;display:flex;
     align-items:center;justify-content:center;font-size:calc(24px * var(--tf));font-weight:800;
     background:var(--card2);border:2px solid var(--line);
-    position:relative;overflow:hidden}
-  .side.me .avatar{border-color:var(--accent);color:var(--accent)}
-  .side.them .avatar{border-color:var(--bad);color:var(--bad)}
+    position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  .side.me .avatar{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25),0 4px 14px rgba(0,0,0,.45)}
+  .side.them .avatar{border-color:var(--bad);color:var(--bad);box-shadow:0 0 0 1px rgba(255,96,96,.22),0 4px 14px rgba(0,0,0,.45)}
   .vs{font-size:calc(11px * var(--tf));color:var(--dim);font-weight:700;letter-spacing:.1em}
   .dead{color:var(--bad);font-size:calc(11px * var(--tf));font-weight:700;margin-top:2px}
   .osub2{font-size:calc(10px * var(--tf));color:var(--dim);margin-top:1px;font-weight:600;
@@ -102,21 +162,46 @@
     letter-spacing:.07em;margin-top:3px;font-weight:700}
 
   .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-  .dcell{background:var(--card);border:1px solid var(--line);border-radius:12px;
-    padding:9px 4px;text-align:center;min-width:0}
+  .dcell{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:8px 4px 7px;text-align:center;min-width:0;
+    transition:border-color .3s ease,background .3s ease,box-shadow .3s ease}
   .dcell b{display:block;font-size:calc(clamp(15px,5vw,19px) * var(--tf));font-variant-numeric:tabular-nums}
   .dcell span{font-size:calc(10px * var(--tf));color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
   .pos{color:var(--good)} .neg{color:var(--bad)} .even{color:var(--dim)}
+  .dcell.pos{border-color:rgba(75,227,162,.45);background:linear-gradient(180deg,rgba(75,227,162,.13),rgba(75,227,162,.02));box-shadow:0 0 12px rgba(75,227,162,.08)}
+  .dcell.neg{border-color:rgba(255,96,96,.45);background:linear-gradient(180deg,rgba(255,96,96,.13),rgba(255,96,96,.02));box-shadow:0 0 12px rgba(255,96,96,.08)}
+  .dcell.pos b::after{content:" ▲";font-size:.55em;vertical-align:.18em;opacity:.9}
+  .dcell.neg b::after{content:" ▼";font-size:.55em;vertical-align:.18em;opacity:.9}
+  .dbar{display:block;height:3px;width:72%;margin:5px auto 0;border-radius:2px;background:var(--line);
+    position:relative;overflow:hidden}
+  .dbar i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:2px;background:var(--dim);
+    transition:width .45s ease,left .45s ease,background .3s ease}
+  .dcell.pos .dbar i{background:var(--good)}
+  .dcell.neg .dbar i{background:var(--bad)}
 
   /* objectives */
   .objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
   .objs.wide{grid-template-columns:repeat(5,minmax(0,1fr))}
   .objs.wide .obj{gap:3px;padding-inline:3px}
   .objs.wide .obj b{font-size:calc(13px * var(--tf))}
-  .objs.wide .obj .ico{font-size:calc(12.5px * var(--tf))}
+  .objs.wide .oico{width:21px;height:21px}
+  .objs.wide .oemo{font-size:calc(10px * var(--tf))}
   .obj{background:var(--card2);border-radius:10px;padding:7px 6px;
-    display:flex;align-items:center;gap:5px;min-width:0}
-  .obj .ico{font-size:calc(14px * var(--tf));flex:0 0 auto}
+    display:flex;align-items:center;gap:5px;min-width:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+  .oico{position:relative;width:26px;height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .oico svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+  .oico circle{fill:none;stroke-width:3}
+  .obg{stroke:var(--line)}
+  .ofg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .5s linear,stroke .3s}
+  #objDrag .ofg{stroke:var(--good)}
+  #objBaron .ofg{stroke:var(--warn)}
+  #objHerald .ofg{stroke:#b07cff}
+  #objBlue .ofg{stroke:#4da3ff}
+  #objRed .ofg{stroke:#ff6b6b}
+  #objs .obj.crit .ofg{stroke:var(--bad)}
+  #objs .obj.done .ofg{stroke:var(--dim);opacity:.45}
+  .oemo{position:relative;font-size:calc(12.5px * var(--tf));line-height:1;pointer-events:none}
   .obj b{display:block;font-size:calc(clamp(12px,3.6vw,15px) * var(--tf));font-variant-numeric:tabular-nums;
     white-space:nowrap}
   .obj span{display:block;font-size:calc(9.5px * var(--tf));color:var(--dim);font-weight:700;
@@ -132,11 +217,11 @@
   @keyframes objPulse{0%,100%{opacity:1;text-shadow:0 0 0 transparent}50%{opacity:.35;text-shadow:0 0 12px currentColor}}
   /* blue / red buff camps: Riot exposes no camp data, so a tap starts the clock */
   .obj.buf{cursor:pointer;-webkit-user-select:none;user-select:none;
-    box-shadow:inset 0 0 0 1px rgba(110,168,254,.18)}
+    box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.18)}
   .obj.buf:active{transform:scale(.95)}
   .obj.buf.ping{animation:bufPing .55s ease-out}
-  @keyframes bufPing{0%{box-shadow:inset 0 0 0 2px rgba(110,168,254,.85),0 0 14px rgba(110,168,254,.5)}
-    100%{box-shadow:inset 0 0 0 1px rgba(110,168,254,.18)}}
+  @keyframes bufPing{0%{box-shadow:inset 0 0 0 2px rgba(var(--accent-rgb),.85),0 0 14px rgba(var(--accent-rgb),.5)}
+    100%{box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.18)}}
 
   /* score line + item lines */
   .scoreline{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
@@ -195,8 +280,26 @@
 
   /* enemy spell timers */
   .hint{float:right;text-transform:none;letter-spacing:0;font-weight:600;
-    font-size:calc(9.5px * var(--tf));color:#5d6b80}
+    font-size:calc(9.5px * var(--tf));color:var(--dim);opacity:.85}
   html[dir="rtl"] .hint{float:left}
+  /* smart coaching: the one thing to do right now */
+  .nextBox{margin-top:7px;border-radius:12px;padding:7px 10px 8px;
+    background:linear-gradient(135deg,rgba(var(--accent-rgb),.17),rgba(var(--accent-rgb),.04) 60%,rgba(var(--accent-rgb),.1));
+    border:1px solid rgba(var(--accent-rgb),.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 14px rgba(var(--accent-rgb),.09)}
+  .nextBox.hide{display:none}
+  .nextKick{font-size:calc(8.5px * var(--tf));font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--accent);display:flex;align-items:center;gap:5px;line-height:1.3}
+  .nextKick::before{content:"◆";font-size:.9em}
+  .nextTxt{margin-top:2px;font-size:calc(13px * var(--tf));line-height:1.3;font-weight:700;color:var(--text)}
+  .nextBox.warn{border-color:rgba(255,96,96,.5);
+    background:linear-gradient(135deg,rgba(255,96,96,.17),rgba(255,96,96,.04) 60%,rgba(255,96,96,.1));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 14px rgba(255,96,96,.1)}
+  .nextBox.warn .nextKick{color:var(--bad)}
+  .nextBox.good{border-color:rgba(75,227,162,.5);
+    background:linear-gradient(135deg,rgba(75,227,162,.16),rgba(75,227,162,.04) 60%,rgba(75,227,162,.1));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 14px rgba(75,227,162,.1)}
+  .nextBox.good .nextKick{color:var(--good)}
   .spellRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
   .spellBtn{display:flex;align-items:center;justify-content:space-between;gap:5px;
     background:var(--card2);border:1px solid var(--line);color:var(--text);
@@ -215,11 +318,11 @@
   .vs{font-size:calc(10px * var(--tf));color:var(--dim);font-weight:800;letter-spacing:.08em;
     background:transparent;border:1px solid var(--line);border-radius:999px;
     padding:7px 8px;min-width:36px;min-height:34px;line-height:1;font-family:inherit}
-  .vs.pick{color:var(--accent);border-color:rgba(110,168,254,.55);
+  .vs.pick{color:var(--accent);border-color:rgba(var(--accent-rgb),.55);
     font-size:calc(9px * var(--tf));letter-spacing:.04em;padding:7px 7px;
     animation:pickPulse 1.6s ease-in-out infinite}
   .vs.picked{color:var(--warn);border-color:rgba(255,200,87,.5)}
-  @keyframes pickPulse{0%,100%{box-shadow:0 0 0 0 rgba(110,168,254,0)}50%{box-shadow:0 0 0 4px rgba(110,168,254,.18)}}
+  @keyframes pickPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}50%{box-shadow:0 0 0 4px rgba(var(--accent-rgb),.18)}}
   .sheet{position:fixed;inset:0;z-index:45;background:rgba(4,7,10,.72);
     display:flex;align-items:flex-end;justify-content:center;
     padding:16px calc(16px + env(safe-area-inset-right))
@@ -526,7 +629,7 @@
     font-size:calc(13px * var(--tf));font-weight:800;color:var(--dim);position:relative;overflow:hidden;
     flex:0 0 auto}
   .cslot.me .cav{border-color:var(--accent);color:var(--accent);
-    box-shadow:0 0 0 3px rgba(110,168,254,.18)}
+    box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
   .csRow.foe .cav{border-color:rgba(255,93,93,.5);color:#ffa1a1}
   .cslot.empty .cav{border-style:dashed;opacity:.65}
   .cname{font-size:calc(9.5px * var(--tf));font-weight:700;max-width:100%;white-space:nowrap;
@@ -644,7 +747,8 @@
     .objs{gap:4px;margin-top:2px}
     .obj{padding:1px 5px;gap:4px}
     .objs .obj b{font-size:calc(13.5px * var(--tf))}
-    .objs .obj .ico{font-size:calc(13px * var(--tf))}
+    .objs .oico{width:22px;height:22px}
+    .objs .oemo{font-size:calc(11px * var(--tf))}
     .spellRow{margin-top:3px;gap:4px}
     .spellBtn{min-height:24px;padding:1px 6px;border-radius:8px}
     .spellBtn b{font-size:calc(9px * var(--tf))}
@@ -743,7 +847,10 @@
     .cav{width:72px;height:72px}
     .objs{gap:8px}
     .obj{padding:9px 11px}
-    .objs .obj .ico{font-size:calc(19px * var(--tf))}
+    .objs .oico{width:34px;height:34px}
+    .objs .oemo{font-size:calc(19px * var(--tf))}
+    .objs.wide .oico{width:28px;height:28px}
+    .objs.wide .oemo{font-size:calc(15px * var(--tf))}
     .killCard .scoreline{gap:10px}
     .tally{font-size:calc(12.5px * var(--tf))}
     /* data cards stay compact; the tips card soaks up the rest of the height */
@@ -764,7 +871,10 @@
     .cav{width:86px;height:86px}
     .objs{gap:8px}
     .obj{padding:10px 12px}
-    .objs .obj .ico{font-size:calc(20px * var(--tf))}
+    .objs .oico{width:36px;height:36px}
+    .objs .oemo{font-size:calc(20px * var(--tf))}
+    .objs.wide .oico{width:30px;height:30px}
+    .objs.wide .oemo{font-size:calc(16px * var(--tf))}
     .tally{font-size:calc(13px * var(--tf))}
     #game{display:flex;flex-direction:column}
     .col-a{flex:0 0 auto}
@@ -874,35 +984,35 @@
   body.fx .mate.foe.fed .mfed{animation:fedFlame 1.1s ease-in-out infinite}
   .brow.fed .bav{border-color:#ff8a3d;box-shadow:0 0 10px rgba(255,138,61,.5)}
 
-  /* enemy ult tracker */
-  .timerRow{display:flex;align-items:flex-start;gap:4px;margin-top:5px;min-width:0}
-  .timerRow .spellRow{display:flex;flex:0 0 auto;gap:4px;margin-top:0;min-width:0}
-  .timerRow .spellBtn{flex:0 0 auto}
-  .timerRow .ultRow{flex:1 1 auto;margin-top:0;min-width:0}
-  .ultRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:5px}
-  .ultBtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  /* enemy cooldown bar: one row of portraits, soonest to return first */
+  .ultRow{display:flex;align-items:stretch;gap:5px;margin-top:6px;min-width:0}
+  .ultBtn{position:relative;flex:1 1 0;max-width:90px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
     background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:4px 2px 3px;
-    color:var(--text);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+    color:var(--text);font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;
+    transition:border-color .3s,box-shadow .3s,background .3s}
   .ultBtn:active{transform:scale(.95)}
-  .uav{position:relative;width:32px;height:32px;border-radius:50%;background:var(--card);
+  .uav{position:relative;width:34px;height:34px;border-radius:50%;background:var(--card);
     display:flex;align-items:center;justify-content:center;font-size:calc(9px*var(--tf));font-weight:900;color:var(--dim)}
-  .uav .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-  .uav svg{position:absolute;inset:-4px;width:40px;height:40px;transform:rotate(-90deg);pointer-events:none}
+  .uav .ico{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;
+    transition:filter .3s ease}
+  .uav svg{position:absolute;inset:-4px;width:42px;height:42px;transform:rotate(-90deg);pointer-events:none}
   .uav circle{fill:none;stroke-width:3}
   .uav .ubg{stroke:var(--line)}
   .uav .ufg{stroke:var(--good);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
   .ultBtn b{font-size:calc(8.5px*var(--tf));font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;
     text-overflow:ellipsis;color:var(--dim);line-height:1.1}
   .ultBtn small{font-size:calc(11px*var(--tf));font-weight:800;font-variant-numeric:tabular-nums;
-    color:var(--dim);line-height:1.1}
+    color:var(--dim);line-height:1.1;white-space:nowrap}
   .ultBtn.run{background:#1e1416;border-color:rgba(255,93,93,.45)}
   .ultBtn.run b{color:#ffd7d7}
   .ultBtn.run .ufg{stroke:var(--bad)}
   .ultBtn.run small{color:var(--bad)}
   .ultBtn.run.crit small{color:var(--warn)}
-  .ultBtn.up{border-color:var(--good);box-shadow:0 0 0 1px rgba(61,220,151,.35)}
+  .ultBtn.up{border-color:var(--good);box-shadow:0 0 0 1px rgba(61,220,151,.35),0 0 12px rgba(61,220,151,.2)}
   .ultBtn.up small{color:var(--good)}
   .ultBtn.out{opacity:.55}
+  .ultBtn.out .uav .ico{filter:grayscale(1) brightness(.5)}
+  .spellRow:empty{display:none}
 
   /* teamfight readiness */
   .fightRow{display:flex;align-items:center;gap:8px;margin-top:5px}
@@ -952,16 +1062,31 @@
   .gl{display:inline-block;width:9px;height:3px;border-radius:2px}
   .gl.us{background:var(--good)}
   .gl.them{background:var(--bad)}
+  .glv{font-size:calc(9.5px*var(--tf));font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0;
+    text-transform:none;margin-inline:2px 5px}
+  .glv.us{color:var(--good)}
+  .glv.them{color:var(--bad)}
   #goldGraph{display:block;width:100%;height:48px;margin-top:4px;overflow:visible}
-  #goldGraph .gbase{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
-  #goldGraph .garea{fill:var(--good);opacity:.14;stroke:none}
-  #goldGraph .gline{fill:none;stroke:var(--good);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;
-    vector-effect:non-scaling-stroke}
-  #goldGraph .gdot{fill:var(--good)}
-  #goldGraph.neg .garea{fill:var(--bad)}
-  #goldGraph.neg .gline{stroke:var(--bad)}
-  #goldGraph.neg .gdot{fill:var(--bad)}
-  #goldGraph.empty .gline,#goldGraph.empty .gdot{display:none}
+  #goldGraph .ggrid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4;opacity:.65;vector-effect:non-scaling-stroke}
+  #goldGraph .garea{stroke:none}
+  #goldGraph .garea.us{fill:url(#goldFillUs)}
+  #goldGraph .garea.them{fill:url(#goldFillThem)}
+  #goldGraph .gu1{stop-color:var(--good);stop-opacity:.34}
+  #goldGraph .gu2{stop-color:var(--good);stop-opacity:0}
+  #goldGraph .gt1{stop-color:var(--bad);stop-opacity:.24}
+  #goldGraph .gt2{stop-color:var(--bad);stop-opacity:0}
+  #goldGraph .gline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  #goldGraph .gline.us{stroke:var(--good)}
+  #goldGraph .gline.them{stroke:var(--bad)}
+  #goldGraph .gdot{transition:cx .45s ease,cy .45s ease}
+  #goldGraph .gdot.us{fill:var(--good)}
+  #goldGraph .gdot.them{fill:var(--bad)}
+  #goldGraph .ghalo{opacity:.35;transform-box:fill-box;transform-origin:center;
+    animation:gPulse 1.8s ease-in-out infinite;transition:cx .45s ease,cy .45s ease}
+  #goldGraph .ghalo.us{fill:var(--good)}
+  #goldGraph .ghalo.them{fill:var(--bad)}
+  @keyframes gPulse{0%,100%{opacity:.42;transform:scale(1)}50%{opacity:.1;transform:scale(1.9)}}
+  #goldGraph.empty .gline,#goldGraph.empty .gdot,#goldGraph.empty .ghalo,#goldGraph.empty .garea{display:none}
 
   /* look & feel sheet */
   .lookCard{width:100%;max-width:440px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:var(--card);
@@ -980,7 +1105,7 @@
   .widgetOpts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .wgBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--dim);
     font-family:inherit;font-size:calc(10.5px*var(--tf));font-weight:700;min-height:34px}
-  .wgBtn.on{color:var(--accent);border-color:rgba(110,168,254,.55);background:rgba(110,168,254,.08)}
+  .wgBtn.on{color:var(--accent);border-color:rgba(var(--accent-rgb),.55);background:rgba(var(--accent-rgb),.08)}
   .lookBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
   .lookBtn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);
     border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--text);font-family:inherit;
@@ -994,7 +1119,7 @@
     padding:9px 18px;font-family:inherit;font-size:calc(12px*var(--tf));font-weight:800;margin-top:14px}
   .finBtns{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
   .finBtns .finClose{margin-top:0}
-  .finClose.primary{color:var(--accent);border-color:rgba(110,168,254,.55)}
+  .finClose.primary{color:var(--accent);border-color:rgba(var(--accent-rgb),.55)}
   #fsExit{display:none;position:fixed;z-index:90;top:calc(8px + env(safe-area-inset-top));
     inset-inline-end:calc(8px + env(safe-area-inset-right));background:rgba(10,14,20,.55);
     border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 12px;font-family:inherit;
@@ -1111,6 +1236,10 @@
     #champCard > .duel{grid-column:1 / -1}
     #champCard > .tiles,#champCard > .diff{display:contents}
     #champCard .tile,#champCard .dcell{padding:3px 1px;border-radius:8px;background:var(--card2);border:0;min-width:0}
+    #champCard .dcell.pos{background:linear-gradient(180deg,rgba(75,227,162,.17),rgba(75,227,162,.03));
+      box-shadow:inset 0 0 0 1px rgba(75,227,162,.42)}
+    #champCard .dcell.neg{background:linear-gradient(180deg,rgba(255,96,96,.17),rgba(255,96,96,.03));
+      box-shadow:inset 0 0 0 1px rgba(255,96,96,.42)}
     #champCard .tile b,#champCard .dcell b{font-size:calc(13px*var(--tf));line-height:1.15}
     #champCard .tile span,#champCard .dcell span{font-size:calc(7.5px*var(--tf));letter-spacing:.02em;margin-top:1px}
     /* teamfight row */
@@ -1133,22 +1262,147 @@
     #goldCard #goldNow{grid-column:2 / 3;font-size:calc(15px*var(--tf))}
     #goldCard .goldLeg{display:none}
     #goldCard #goldGraph{grid-column:3 / 4;height:24px;margin:0;width:100%;align-self:center}
-    /* enemy timers: spells and ults share one row */
-    .ultBtn{padding:2px 1px}
-    .uav{width:24px;height:24px}
-    .uav svg{inset:-3px;width:30px;height:30px}
+    /* enemy cooldown bar: portraits only, timers under them */
+    .ultRow{gap:4px;margin-top:4px}
+    .ultBtn{padding:1px 1px;gap:1px;border-radius:8px;max-width:64px}
+    .uav{width:22px;height:22px}
+    .uav svg{inset:-3px;width:28px;height:28px}
     .ultBtn b{display:none}
-    .ultBtn small{font-size:calc(9.5px*var(--tf))}
+    .ultBtn small{font-size:calc(9px*var(--tf))}
+    .spellRow{margin-top:3px}
+    .spellBtn{min-height:22px;padding:1px 5px}
+    /* smart coaching box sits tight above the tips */
+    .nextBox{margin-top:4px;padding:4px 8px 5px;border-radius:10px}
+    .nextKick{font-size:calc(7.5px*var(--tf))}
+    .nextTxt{font-size:calc(11px*var(--tf));line-height:1.25}
+    .advChip{font-size:calc(7px*var(--tf));padding:1px 5px}
+    .dbar{height:2px;margin-top:2px}
+    .side{padding:4px 5px 3px;border-radius:10px}
+    #champCard .tile,#champCard .dcell{padding:2px 1px}
+    .objs.wide .obj{padding-block:4px}
   }
   @media (orientation:portrait) and (max-height:960px){
     .scoreline .roster .mate{flex-direction:row;gap:3px;justify-content:center}
     .scoreline .roster{margin-top:3px;min-width:0}
+    .avatar{width:46px;height:46px;font-size:calc(18px*var(--tf))}
+    .mav{width:31px;height:31px;font-size:calc(9.5px*var(--tf))}
+    .mname{font-size:calc(9.5px*var(--tf))}
+    .mav .mcd{font-size:calc(8.5px*var(--tf))}
+    .card{margin-top:2px}
+    .foot{display:none}
   }
   @media (max-width:620px){
     #menuBtn{width:30px;flex-basis:30px}
   }
   @media (max-width:440px){
     #menuBtn{width:28px;flex-basis:28px;font-size:14px}
+  }
+
+  /* ================= 0.9.0 fit pass: zero scroll with the new cards ============ */
+  /* phones: gank banner stays a slim one-liner so it reserves far less height */
+  @media (orientation:portrait) and (max-height:960px){
+    .gank{padding:3px 10px;border-radius:999px;white-space:nowrap;max-width:94vw}
+    .gank .gav{width:17px;height:17px;vertical-align:-4px;margin-inline-end:4px}
+    body.gankw #game{padding-top:calc(var(--gh,30px) + 8px)}
+  }
+  /* short phones */
+  @media (orientation:portrait) and (max-height:860px){
+    .card{padding:4px}
+    .label{font-size:calc(10px * var(--tf))}
+    .side{padding:3px 5px 2px}
+    .side .who{margin-top:2px;font-size:calc(12.5px * var(--tf))}
+    .avatar{width:44px;height:44px}
+    .scoreline{margin-bottom:3px}
+    .foeLine{margin-top:2px}
+    .scoreline .roster{margin-top:2px}
+    .scoreline b{font-size:calc(15px * var(--tf))}
+    .mav{width:28px;height:28px}
+    .objs{margin-top:2px}
+    .objs.wide .obj{padding-block:2px}
+    .objs.wide .oico{width:20px;height:20px}
+    .objs.wide .oemo{font-size:calc(9.5px * var(--tf))}
+    .objs.wide .obj b{font-size:calc(12.5px * var(--tf))}
+    .obj span{font-size:calc(8px * var(--tf))}
+    .tally{margin-top:2px}
+    .statline{margin-top:2px}
+    .itemrow+.itemrow{margin-top:3px}
+    .fightInfo{margin-top:1px}
+    .nextBox{display:flex;align-items:center;gap:6px}
+    .nextKick{flex:0 0 auto}
+    .nextTxt{margin-top:0;flex:1 1 auto;min-width:0}
+  }
+  /* narrow phones: the six-cell labels must never wrap onto a second line */
+  @media (orientation:portrait) and (max-height:860px) and (max-width:400px){
+    #champCard .tile span,#champCard .dcell span{white-space:nowrap;overflow:hidden;letter-spacing:0;
+      font-size:calc(6.8px * var(--tf))}
+  }
+  /* very short portrait */
+  @media (orientation:portrait) and (max-height:760px){
+    :root{--tf:1.02}
+    .card{padding:3px}
+    .avatar{width:40px;height:40px;font-size:calc(16px * var(--tf))}
+    .mav{width:25px;height:25px}
+    .scoreline b{font-size:calc(14px * var(--tf))}
+    .fav{width:19px;height:19px}
+    .ringWrap,.ringWrap svg{width:24px;height:24px}
+    .ringIco{font-size:calc(10px * var(--tf))}
+    .fightScore b{font-size:calc(13px * var(--tf))}
+    #goldCard #goldGraph{height:20px}
+    .spellBtn{min-height:19px;padding:0 4px}
+    .ultBtn small{font-size:calc(8px * var(--tf))}
+    .nextTxt{font-size:calc(10.5px * var(--tf))}
+    #champCard .tile b,#champCard .dcell b{font-size:calc(12.5px * var(--tf))}
+  }
+  /* phones on their side */
+  @media (orientation:landscape) and (max-height:560px){
+    .col-a,.col-b{gap:5px}
+    .card{padding:2px}
+    /* cooldown card: lane spells ride on the label row, portraits get the rest */
+    #timerCard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"lab spells" "ults ults";
+      align-items:center;column-gap:6px;row-gap:3px}
+    #timerCard > .label{grid-area:lab}
+    #timerCard > .label .hint{display:none}
+    #timerCard #spellBtns{grid-area:spells;margin-top:0;justify-content:flex-end}
+    #timerCard #ultRow{grid-area:ults;margin-top:0}
+    .ultRow{gap:3px}
+    .ultBtn{padding:0 1px;border-radius:7px}
+    .uav{width:20px;height:20px}
+    .uav svg{inset:-3px;width:26px;height:26px}
+    .ultBtn small{font-size:calc(8.5px * var(--tf))}
+    .spellBtn{min-height:20px;padding:0 5px}
+    .spellBtn small{font-size:calc(10px * var(--tf))}
+    #goldCard #goldGraph{height:20px}
+    .nextBox{display:flex;align-items:center;gap:6px;margin-top:3px;padding:2px 7px 3px}
+    .nextKick{flex:0 0 auto}
+    .nextTxt{margin-top:0;flex:1 1 auto;min-width:0;font-size:calc(10.5px * var(--tf))}
+  }
+  /* tiny landscape (short browser chrome / small phones) */
+  @media (orientation:landscape) and (max-height:380px){
+    .col-a,.col-b{gap:4px}
+    #timerCard{row-gap:1px}
+    .mav{width:26px;height:26px}
+    .nextBox{margin-top:2px}
+    .ultBtn{padding:0 1px}
+    #champCard .tile,#champCard .dcell{padding:1px 1px}
+  }
+  /* TV / big tablet landscape */
+  @media (orientation:landscape) and (min-width:1100px){
+    .card{padding:9px}
+    .side{padding:6px 6px 5px}
+    .side .who{margin-top:2px}
+    .objs .obj{padding:6px 10px}
+    .mav{width:66px;height:66px}
+    .foot{display:none}
+    /* cooldown chips: portrait with name over timer */
+    .ultBtn{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:6px;row-gap:0;
+      align-items:center;justify-items:start;max-width:170px;padding:4px 9px}
+    .uav{grid-row:1 / 3;width:32px;height:32px}
+    .uav svg{inset:-4px;width:40px;height:40px}
+    .ultBtn b{font-size:calc(10px * var(--tf));line-height:1.15}
+    .ultBtn small{font-size:calc(11.5px * var(--tf))}
+    .nextBox{display:flex;align-items:center;gap:8px}
+    .nextKick{flex:0 0 auto}
+    .nextTxt{margin-top:0;flex:1 1 auto;min-width:0}
   }
 </style>
 </head>
@@ -1197,14 +1451,19 @@
     <div class="col-a">
     <div class="card" id="champCard">
       <div class="duel">
-        <div class="side me">
+        <div class="side me" id="meSide">
+          <img class="spImg" id="meSp" alt="" aria-hidden="true">
           <div class="avatar" id="meAv">?</div>
           <div class="who" id="meChamp">—</div>
           <div class="sub" id="meSub">Lv —</div>
           <div class="dead hide" id="meDead">DEAD</div>
         </div>
-        <button class="vs" id="laneBtn" type="button" aria-label="pick your lane">VS</button>
+        <div class="mid">
+          <button class="vs" id="laneBtn" type="button" aria-label="pick your lane">VS</button>
+          <div class="advChip hide" id="advChip">–</div>
+        </div>
         <div class="side them" id="opSide">
+          <img class="spImg" id="opSp" alt="" aria-hidden="true">
           <div class="avatar" id="opAv">?</div>
           <div class="who" id="opChamp">—</div>
           <div class="sub" id="opSub">Lv —</div>
@@ -1219,9 +1478,9 @@
       </div>
 
       <div class="diff">
-        <div class="dcell"><b id="dCs">0</b><span data-t="CS diff">CS diff</span></div>
-        <div class="dcell"><b id="dLvl">0</b><span data-t="Level diff">Level diff</span></div>
-        <div class="dcell"><b id="dGold">0</b><span data-t="Gold diff*">Gold diff*</span></div>
+        <div class="dcell" id="cCs"><b id="dCs">0</b><span data-t="CS diff">CS diff</span><i class="dbar"><i></i></i></div>
+        <div class="dcell" id="cLvl"><b id="dLvl">0</b><span data-t="Level diff">Level diff</span><i class="dbar"><i></i></i></div>
+        <div class="dcell" id="cGold"><b id="dGold">0</b><span data-t="Gold diff*">Gold diff*</span><i class="dbar"><i></i></i></div>
       </div>
     </div>
 
@@ -1238,11 +1497,11 @@
         <div class="roster" id="eroster"></div>
       </div>
       <div class="objs" id="objs">
-        <div class="obj" id="objDrag"><div class="ico">🐉</div><div><b id="dragT">—</b><span id="dragL" data-t="Dragon">Dragon</span></div></div>
-        <div class="obj buf" id="objHerald" role="button" tabindex="0" data-tip="Tap when Herald is taken — tap again to undo" title="Tap when Herald is taken — tap again to undo"><div class="ico">👾</div><div><b id="heraldT">—</b><span data-t="Herald">Herald</span></div></div>
-        <div class="obj" id="objBaron"><div class="ico">👑</div><div><b id="baronT">—</b><span data-t="Baron">Baron</span></div></div>
-        <div class="obj buf" id="objBlue" role="button" tabindex="0" data-tip="Tap when you see Blue taken — 4:30 to come back" title="Tap when you see Blue taken — 4:30 to come back"><div class="ico">🔵</div><div><b id="blueT">—</b><span data-t="Blue">Blue</span></div></div>
-        <div class="obj buf" id="objRed" role="button" tabindex="0" data-tip="Tap when you see Red taken — 4:30 to come back" title="Tap when you see Red taken — 4:30 to come back"><div class="ico">🔴</div><div><b id="redT">—</b><span data-t="Red">Red</span></div></div>
+        <div class="obj" id="objDrag"><div class="oico"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="obg" cx="18" cy="18" r="15"/><circle class="ofg" cx="18" cy="18" r="15"/></svg><span class="oemo">🐉</span></div><div><b id="dragT">—</b><span id="dragL" data-t="Dragon">Dragon</span></div></div>
+        <div class="obj buf" id="objHerald" role="button" tabindex="0" data-tip="Tap when Herald is taken — tap again to undo" title="Tap when Herald is taken — tap again to undo"><div class="oico"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="obg" cx="18" cy="18" r="15"/><circle class="ofg" cx="18" cy="18" r="15"/></svg><span class="oemo">👾</span></div><div><b id="heraldT">—</b><span data-t="Herald">Herald</span></div></div>
+        <div class="obj" id="objBaron"><div class="oico"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="obg" cx="18" cy="18" r="15"/><circle class="ofg" cx="18" cy="18" r="15"/></svg><span class="oemo">👑</span></div><div><b id="baronT">—</b><span data-t="Baron">Baron</span></div></div>
+        <div class="obj buf" id="objBlue" role="button" tabindex="0" data-tip="Tap when you see Blue taken — 4:30 to come back" title="Tap when you see Blue taken — 4:30 to come back"><div class="oico"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="obg" cx="18" cy="18" r="15"/><circle class="ofg" cx="18" cy="18" r="15"/></svg><span class="oemo">🔵</span></div><div><b id="blueT">—</b><span data-t="Blue">Blue</span></div></div>
+        <div class="obj buf" id="objRed" role="button" tabindex="0" data-tip="Tap when you see Red taken — 4:30 to come back" title="Tap when you see Red taken — 4:30 to come back"><div class="oico"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="obg" cx="18" cy="18" r="15"/><circle class="ofg" cx="18" cy="18" r="15"/></svg><span class="oemo">🔴</span></div><div><b id="redT">—</b><span data-t="Red">Red</span></div></div>
       </div>
       <div class="tally hide" id="tally"></div>
     </div>
@@ -1274,28 +1533,42 @@
     </div>
 
     <div class="card" id="goldCard">
-      <div class="label"><span data-t="Gold lead*">Gold lead*</span> <span class="hint" data-t="us - them · estimated">us - them · estimated</span></div>
+      <div class="label"><span data-t="Gold lead*">Gold lead*</span> <span class="hint" data-t="team gold over time · estimated">team gold over time · estimated</span></div>
       <div class="goldTop"><b id="goldNow">—</b>
-        <span class="goldLeg"><i class="gl us"></i><span data-t="us">us</span><i class="gl them"></i><span data-t="them">them</span></span>
+        <span class="goldLeg"><i class="gl us"></i><span data-t="us">us</span> <b class="glv us" id="glUs"></b><i class="gl them"></i><span data-t="them">them</span> <b class="glv them" id="glThem"></b></span>
       </div>
       <svg id="goldGraph" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
-        <line class="gbase" x1="0" y1="28" x2="300" y2="28"/>
-        <path id="goldArea" class="garea" d=""/>
-        <polyline id="goldLine" class="gline" points=""/>
-        <circle id="goldDot" class="gdot" r="2.8" cx="0" cy="28"/>
+        <defs>
+          <linearGradient id="goldFillUs" x1="0" y1="0" x2="0" y2="1">
+            <stop class="gu1" offset="0"/><stop class="gu2" offset="1"/>
+          </linearGradient>
+          <linearGradient id="goldFillThem" x1="0" y1="0" x2="0" y2="1">
+            <stop class="gt1" offset="0"/><stop class="gt2" offset="1"/>
+          </linearGradient>
+        </defs>
+        <line class="ggrid" x1="0" y1="14" x2="300" y2="14"/>
+        <line class="ggrid" x1="0" y1="28" x2="300" y2="28"/>
+        <line class="ggrid" x1="0" y1="42" x2="300" y2="42"/>
+        <path id="goldAreaThem" class="garea them" d=""/>
+        <path id="goldAreaUs" class="garea us" d=""/>
+        <path id="goldLineThem" class="gline them" d=""/>
+        <path id="goldLineUs" class="gline us" d=""/>
+        <circle id="goldHaloUs" class="ghalo us" r="6" cx="0" cy="0"/>
+        <circle id="goldHaloThem" class="ghalo them" r="6" cx="0" cy="0"/>
+        <circle id="goldDotUs" class="gdot us" r="2.8" cx="0" cy="0"/>
+        <circle id="goldDotThem" class="gdot them" r="2.8" cx="0" cy="0"/>
       </svg>
     </div>
 
     <div class="card" id="timerCard">
-      <div class="label"><span data-t="Enemy timers">Enemy timers</span> <span class="hint" id="spellMeta">tap when used</span></div>
-      <div class="timerRow">
-        <div class="spellRow" id="spellBtns"></div>
-        <div class="ultRow" id="ultRow"></div>
-      </div>
+      <div class="label"><span data-t="Enemy cooldowns">Enemy cooldowns</span> <span class="hint" id="spellMeta">tap when used</span></div>
+      <div class="ultRow" id="ultRow"></div>
+      <div class="spellRow" id="spellBtns"></div>
     </div>
 
     <div class="card" id="tipsCard">
       <div class="label"><span data-t="What to do">What to do</span> <span class="hint" id="tipPage"></span></div>
+      <div class="nextBox hide" id="nextBox"><div class="nextKick" data-t="NEXT MOVE">NEXT MOVE</div><div class="nextTxt" id="nextTxt"></div></div>
       <div id="tips"></div>
     </div>
 
@@ -1588,7 +1861,12 @@ const AR = {
   'Enemy CDs: {0}': 'تايمرات العدو: {0}', 'No enemy cooldowns tracked': 'مفيش تايمرات متسجلة للعدو',
   'Strongest enemy': 'أقوى عدو',
   'Gold lead*': 'فرق الفلوس*', 'us - them · estimated': 'إحنا - هما · تقديري',
+  'team gold over time · estimated': 'فلوس الفريق مع الوقت · تقديري',
   'us': 'إحنا', 'them': 'هما',
+  'Hextech': 'هيكستك', 'Classic Blue': 'أزرق كلاسيك',
+  'AHEAD': 'متقدم', 'BEHIND': 'متأخر', 'EVEN': 'متعادل',
+  'NEXT MOVE': 'الخطوة الجاية',
+  'Enemy cooldowns': 'تايمرات الأعداء',
   'Enemy ultimates': 'ألتيميت العدو', 'tap an enemy when their ult is used': 'دوس على العدو لما يستخدم الألتي',
   'BARON IN {0}s': 'البارون بعد {0} ثانية',
   'WARD BEFORE IT SPAWNS': 'حط وورد قبل ما يطلع',
@@ -1882,6 +2160,17 @@ function announceObj(slot, data){
 }
 
 /* ---- objective card: colour + blink speed follow the clock ---------------- */
+const ORING_C = 2 * Math.PI * 15;
+function setORing(node, frac){
+  const fg = node && node.querySelector('.ofg');
+  if (!fg) return;
+  const f = Math.max(0, Math.min(1, frac || 0));
+  fg.style.strokeDasharray = ORING_C.toFixed(2);
+  fg.style.strokeDashoffset = (ORING_C * (1 - f)).toFixed(2);
+}
+function objCycle(slot, data){
+  return Number(data && data.cycle) || (slot === 'baron' ? 360 : slot === 'herald' ? 900 : 300);
+}
 function renderObj(slot, node, data){
   if (!data){ node.classList.add('hide'); return; }
   node.classList.remove('hide');
@@ -1889,6 +2178,7 @@ function renderObj(slot, node, data){
   const b = node.querySelector('b');
   const secs = Math.max(0, Math.round(data.next_in));
   const up = !!data.up && secs === 0;
+  setORing(node, up ? 1 : 1 - secs / objCycle(slot, data));
 
   b.classList.remove('warn', 'hot', 'crit', 'urgent');
   b.style.animationDuration = '';
@@ -1922,6 +2212,7 @@ function renderHerald(node, data){
     b.style.animationDuration = '';
     b.textContent = t('GONE');
     node.classList.remove('crit');
+    setORing(node, 0);
     objWatch.herald.prev = null;
     return;
   }
@@ -1954,6 +2245,7 @@ function renderBuff(slot, node, data){
   const b = node.querySelector('b');
   const secs = Math.max(0, Math.round(data.next_in));
   const up = !!data.up;
+  setORing(node, up ? 1 : 1 - secs / (Number(data.cycle) || 270));
 
   b.classList.remove('warn', 'hot', 'crit', 'urgent');
   b.style.animationDuration = '';
@@ -2042,6 +2334,43 @@ function signed(v, unit){
 }
 function cls(v){
   return v > 0 ? 'pos' : v < 0 ? 'neg' : 'even';
+}
+/* champion splash art behind each side of the lane duel; the bridge caches it
+   and 404s until the first download lands, so failed loads retry a few times */
+function setSplash(img, name){
+  if (!img) return;
+  const want = name ? '/splash/' + encodeURIComponent(String(name)) + '.jpg' : '';
+  if (img.dataset.c === want) return;
+  img.dataset.c = want;
+  img.dataset.t = '0';
+  img.classList.remove('on');
+  if (!want){ img.removeAttribute('src'); img.onload = img.onerror = null; return; }
+  img.onload = function(){ if (img.dataset.c === want) img.classList.add('on'); };
+  img.onerror = function(){
+    if (img.dataset.c !== want) return;
+    const n = (Number(img.dataset.t) || 0) + 1;
+    if (n > 5){ img.onerror = null; return; }
+    img.dataset.t = String(n);
+    setTimeout(function(){
+      if (img.dataset.c === want) img.src = want + '?r=' + n;
+    }, 1200 * n);
+  };
+  img.src = want;
+}
+function paintDiff(cellId, valId, v, text, cap){
+  const cell = $(cellId), val = $(valId);
+  if (!cell || !val) return;
+  val.textContent = text;
+  val.className = cls(v);
+  cell.classList.remove('pos', 'neg');
+  if (v > 0) cell.classList.add('pos');
+  else if (v < 0) cell.classList.add('neg');
+  const bar = cell.querySelector('.dbar i');
+  if (bar){
+    const w = Math.min(1, Math.abs(v) / cap) * 50;
+    bar.style.width = w + '%';
+    bar.style.left = (50 - w) + '%';
+  }
 }
 
 /* ---- enemy spell tracker: the opponent's real spells, tap to start a clock */
@@ -2180,7 +2509,7 @@ function ultTick(){
   const row = $('ultRow');
   if (!row) return;
   const btns = row.querySelectorAll('button[data-ult]');
-  btns.forEach(b => {
+  btns.forEach((b, idx) => {
     const name = b.dataset.ult;
     const foe = ultFoes.find(c => c.champion === name) || {};
     const until = ultUntil[name] || 0;
@@ -2194,6 +2523,8 @@ function ultTick(){
       ring.style.strokeDashoffset = (ULT_RING * frac).toFixed(2);
     }
     b.classList.toggle('out', !!foe.dead);
+    // soonest to return sits first; untracked ults keep their original order at the end
+    b.style.order = String(left > 0 ? Math.max(1, Math.round(left / 1000)) : 100000 + idx);
     if (left > 0){
       b.classList.add('run');
       b.classList.remove('up');
@@ -2213,7 +2544,8 @@ function ultTick(){
       b.classList.remove('run', 'crit');
       const fresh = ultUpAt[name] && now - ultUpAt[name] < 6000;
       b.classList.toggle('up', !!fresh);
-      small.textContent = fresh ? 'R ✓' : 'R';
+      if (foe.dead && foe.respawn > 0) small.textContent = '☠' + Math.ceil(foe.respawn);
+      else small.textContent = fresh ? 'R ✓' : 'R';
     }
   });
 }
@@ -3546,38 +3878,90 @@ function renderFight(s){
     ? t('Enemy CDs: {0}', cds.slice(0, 3).map(x => x.who + ' ' + mmss(x.left / 1000)).join(' · '))
     : t('No enemy cooldowns tracked');
 }
+function goldK(v){
+  const n = Number(v) || 0;
+  return n >= 1000 ? (Math.round(n / 100) / 10).toFixed(1) + 'k' : String(Math.round(n));
+}
+function smoothPath(c){
+  if (!c.length) return '';
+  if (c.length === 1) return 'M' + c[0][0] + ',' + c[0][1];
+  const r1 = v => Math.round(v * 10) / 10;
+  let d = 'M' + c[0][0] + ',' + c[0][1];
+  for (let i = 0; i < c.length - 1; i++){
+    const p0 = c[i > 0 ? i - 1 : 0], p1 = c[i], p2 = c[i + 1], p3 = c[i + 2 < c.length ? i + 2 : i + 1];
+    d += ' C' + r1(p1[0] + (p2[0] - p0[0]) * 0.16) + ',' + r1(p1[1] + (p2[1] - p0[1]) * 0.16) +
+         ' ' + r1(p2[0] - (p3[0] - p1[0]) * 0.16) + ',' + r1(p2[1] - (p3[1] - p1[1]) * 0.16) +
+         ' ' + r1(p2[0]) + ',' + r1(p2[1]);
+  }
+  return d;
+}
+let goldN = 0;
 function renderGold(s){
   const pts = (s.gold_series && s.gold_series.pts) || [];
   const nowNode = $('goldNow'), sv = $('goldGraph');
+  const lineUs = $('goldLineUs'), lineThem = $('goldLineThem');
+  const areaUs = $('goldAreaUs'), areaThem = $('goldAreaThem');
+  const dotUs = $('goldDotUs'), dotThem = $('goldDotThem');
+  const haloUs = $('goldHaloUs'), haloTm = $('goldHaloThem');
   if (!pts.length){
     nowNode.textContent = '—';
     nowNode.className = '';
     sv.classList.add('empty');
-    $('goldLine').setAttribute('points', '');
-    $('goldArea').setAttribute('d', '');
+    $('glUs').textContent = '';
+    $('glThem').textContent = '';
+    [lineUs, lineThem, areaUs, areaThem].forEach(n => n.setAttribute('d', ''));
+    [dotUs, dotThem, haloUs, haloTm].forEach(n => { n.setAttribute('cx', 0); n.setAttribute('cy', 0); });
+    goldN = 0;
     return;
   }
   const last = pts[pts.length - 1];
   const diff = last[1] - last[2];
   nowNode.textContent = signed(diff / 1000, 'k') + '*';
   nowNode.className = cls(diff);
-  sv.classList.toggle('neg', diff < 0);
   sv.classList.remove('empty');
+  $('glUs').textContent = goldK(last[1]);
+  $('glThem').textContent = goldK(last[2]);
+
   const t0 = pts[0][0], t1 = last[0];
   const span = Math.max(1, t1 - t0);
-  let maxAbs = 1500;
-  pts.forEach(p => { maxAbs = Math.max(maxAbs, Math.abs(p[1] - p[2])); });
-  const coords = pts.map(p => {
-    const x = pts.length === 1 ? 298 : 2 + ((p[0] - t0) / span) * 296;
-    const y = 28 - ((p[1] - p[2]) / maxAbs) * 22;
-    return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  let maxV = 1000;
+  pts.forEach(p => { maxV = Math.max(maxV, p[1], p[2]); });
+  const top = maxV * 1.06, base = 54, topY = 5;
+  const cu = [], ct = [];
+  pts.forEach(p => {
+    const x = pts.length === 1 ? 296 : 3 + ((p[0] - t0) / span) * 290;
+    cu.push([Math.round(x * 10) / 10, Math.round((base - (p[1] / top) * (base - topY)) * 10) / 10]);
+    ct.push([Math.round(x * 10) / 10, Math.round((base - (p[2] / top) * (base - topY)) * 10) / 10]);
   });
-  $('goldLine').setAttribute('points', coords.map(c => c[0] + ',' + c[1]).join(' '));
-  $('goldArea').setAttribute('d', 'M' + coords[0][0] + ',28 ' +
-    coords.map(c => 'L' + c[0] + ',' + c[1]).join(' ') + ' L' + coords[coords.length - 1][0] + ',28 Z');
-  const dot = $('goldDot');
-  dot.setAttribute('cx', coords[coords.length - 1][0]);
-  dot.setAttribute('cy', coords[coords.length - 1][1]);
+  const du = smoothPath(cu), dt = smoothPath(ct);
+  lineUs.setAttribute('d', du);
+  lineThem.setAttribute('d', dt);
+  const endX = cu[cu.length - 1][0], startX = cu[0][0], two = pts.length > 1;
+  areaUs.setAttribute('d', two ? du + ' L' + endX + ',' + base + ' L' + startX + ',' + base + ' Z' : '');
+  areaThem.setAttribute('d', two ? dt + ' L' + endX + ',' + base + ' L' + startX + ',' + base + ' Z' : '');
+  const place = (dot, halo, c) => {
+    const x = c[c.length - 1][0], y = c[c.length - 1][1];
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    halo.setAttribute('cx', x); halo.setAttribute('cy', y);
+  };
+  place(dotUs, haloUs, cu);
+  place(dotThem, haloTm, ct);
+
+  // a fresh sample redraws the lines from the left so the graph feels alive
+  if (pts.length !== goldN && two && lineUs.animate){
+    [lineUs, lineThem].forEach(ln => {
+      const len = Math.max(40, Math.ceil(ln.getTotalLength ? ln.getTotalLength() : 300) + 20);
+      ln.style.strokeDasharray = len + ' ' + len;
+      const a = ln.animate([{strokeDashoffset: len}, {strokeDashoffset: 0}],
+        {duration: 560, easing: 'cubic-bezier(.25,.8,.3,1)'});
+      const clear = () => { ln.style.strokeDasharray = ''; };
+      a.onfinish = clear;
+      a.oncancel = clear;
+    });
+    [dotUs, dotThem, haloUs, haloTm].forEach(n =>
+      n.animate([{opacity: 0}, {opacity: 1}], {duration: 420, easing: 'ease-out'}));
+  }
+  goldN = pts.length;
 }
 
 /* ------------------------------------------------------- champion select */
@@ -3727,6 +4111,8 @@ function render(s){
     $('opMeta').textContent = '';
   }
   $('opMeta').classList.toggle('hide', !$('opMeta').textContent);
+  setSplash($('meSp'), me.champion || '');
+  setSplash($('opSp'), op && op.champion ? op.champion : '');
   setupSpells(op);
   setupUlts(s.enemies_full || []);
 
@@ -3735,10 +4121,25 @@ function render(s){
   $('tGold').textContent = Math.round((me.gold || 0) / 100) / 10 + 'k';
 
   const d = s.diff || {cs: 0, level: 0, gold_est: 0};
-  const dc = $('dCs'), dl = $('dLvl'), dg = $('dGold');
-  dc.textContent = signed(d.cs); dc.className = cls(d.cs);
-  dl.textContent = signed(d.level); dl.className = cls(d.level);
-  dg.textContent = signed(d.gold_est / 1000, 'k'); dg.className = cls(d.gold_est);
+  const csV = Number(d.cs) || 0, lvlV = Number(d.level) || 0, goldV = Number(d.gold_est) || 0;
+  paintDiff('cCs', 'dCs', csV, signed(csV), 60);
+  paintDiff('cLvl', 'dLvl', lvlV, signed(lvlV), 3);
+  paintDiff('cGold', 'dGold', goldV, signed(goldV / 1000, 'k'), 4000);
+
+  const adv = $('advChip');
+  if (op){
+    const sgn = v => v > 0 ? 1 : v < 0 ? -1 : 0;
+    const sum = sgn(lvlV) + (csV >= 10 ? 1 : csV <= -10 ? -1 : 0) + (goldV >= 350 ? 1 : goldV <= -350 ? -1 : 0);
+    const st = sum > 0 ? 'pos' : sum < 0 ? 'neg' : '';
+    adv.textContent = t(st === 'pos' ? 'AHEAD' : st === 'neg' ? 'BEHIND' : 'EVEN');
+    adv.className = 'advChip' + (st ? ' ' + st : '');
+    $('meSide').classList.toggle('lead', st === 'pos');
+    $('opSide').classList.toggle('lead', st === 'neg');
+  } else {
+    adv.className = 'advChip hide';
+    $('meSide').classList.remove('lead');
+    $('opSide').classList.remove('lead');
+  }
 
   if (s.score){
     $('kUs').textContent = s.score.us;
@@ -3811,6 +4212,15 @@ function render(s){
   renderGold(s);
 
   const tipsNode = $('tips');
+  const na = s.next_action && s.next_action.text ? s.next_action : null;
+  const nextBox = $('nextBox'), nextTxt = $('nextTxt');
+  if (na){
+    nextBox.className = 'nextBox ' + (na.kind || 'info');
+    nextTxt.textContent = isAr() && na.ar ? na.ar : na.text;
+  } else {
+    nextBox.className = 'nextBox hide';
+    nextTxt.textContent = '';
+  }
   const h = window.innerHeight;
   const portrait = h > window.innerWidth;
   // a tablet fits more tips per page; the overflow guard below still trims if needed
@@ -3822,13 +4232,15 @@ function render(s){
     const idleText = t(aramNow
       ? 'Nothing urgent. Push the wave, stay grouped, and poke from range.'
       : 'Nothing urgent. Farm, watch the minimap, and track their Flash.');
+    if (!list.length && na){ tipsNode.innerHTML = ''; return; }
     tipsNode.innerHTML = list.length
       ? list.map(x => '<div class="tip ' + esc(x.kind) + '"><div class="barg"></div><div>' +
           esc(isAr() && x.ar ? x.ar : x.text) + '</div></div>').join('')
       : '<div class="tip info"><div class="barg"></div><div>' + esc(idleText) + '</div></div>';
   };
-  const all = s.tips || [];
-  const sig = all.map(x => x.kind + ':' + x.text.replace(/[0-9.]+/g, '#')).join('|') + '|' + maxTips + '|' + lang;
+  const all = (s.tips || []).filter(x => !(na && x.text === na.text));
+  const sig = (na ? 'N:' + na.kind + ':' + na.text.replace(/[0-9.]+/g, '#') + '|' : '') +
+    all.map(x => x.kind + ':' + x.text.replace(/[0-9.]+/g, '#')).join('|') + '|' + maxTips + '|' + lang;
   if (sig !== tipsSig){ tipsSig = sig; tipPage = 0; }
   const pages = Math.max(1, Math.ceil(all.length / maxTips));
   if (Date.now() - tipAt > 8000){ tipPage++; tipAt = Date.now(); }
@@ -3838,7 +4250,7 @@ function render(s){
   paintTips(shown);
   // long coaching tips must never push the one-screen layout into scrolling
   let over = document.documentElement.scrollHeight - window.innerHeight;
-  while (over > 1 && shown.length > 1){
+  while (over > 1 && shown.length > 0){
     const next = shown.slice(0, shown.length - 1);
     paintTips(next);
     const nowOver = document.documentElement.scrollHeight - window.innerHeight;
@@ -4112,27 +4524,28 @@ mapSchedule(400);
 
 /* ------------------------------------------- look: theme, widgets, fx, full */
 const THEMES = [
-  {id: 'default', name: 'Default', sw: ['#0b0f14', '#141a22', '#6ea8fe'], meta: '#0b0f14'},
+  {id: 'hextech', name: 'Hextech', sw: ['#06090f', '#0d131d', '#e2c47e'], meta: '#06090f'},
   {id: 'gold', name: 'Hextech Gold', sw: ['#070b10', '#10171f', '#c8aa6e'], meta: '#070b10'},
+  {id: 'blue', name: 'Classic Blue', sw: ['#0b0f14', '#141a22', '#6ea8fe'], meta: '#0b0f14'},
   {id: 'purple', name: 'Neon Purple', sw: ['#0b0614', '#150d24', '#b07cff'], meta: '#0b0614'},
   {id: 'amoled', name: 'AMOLED Black', sw: ['#000000', '#0a0a0a', '#3ddc97'], meta: '#000000'}
 ];
 const WIDGETS = [
   ['champCard', 'Champion & lane'], ['killCard', 'Kills & objectives'], ['gearCard', 'Items & stats'],
-  ['fightCard', 'Teamfight readiness'], ['goldCard', 'Gold lead*'], ['timerCard', 'Enemy timers'],
+  ['fightCard', 'Teamfight readiness'], ['goldCard', 'Gold lead*'], ['timerCard', 'Enemy cooldowns'],
   ['tipsCard', 'What to do']
 ];
-let theme = 'default', fxOn = true, zenOn = false, hiddenWidgets = [];
-try { theme = localStorage.getItem('riftTheme') || 'default'; } catch (e) {}
-if (!THEMES.some(x => x.id === theme)) theme = 'default';
+let theme = 'hextech', fxOn = true, zenOn = false, hiddenWidgets = [];
+try { theme = localStorage.getItem('riftTheme') || 'hextech'; } catch (e) {}
+// 0.9.0 renamed the old default skin to "blue" and made Hextech the default
+if (theme === 'default' || !THEMES.some(x => x.id === theme)) theme = 'hextech';
 try { fxOn = localStorage.getItem('riftFx') !== '0'; } catch (e) {}
 try { hiddenWidgets = JSON.parse(localStorage.getItem('riftWidgets') || '[]') || []; } catch (e) {}
 if (!Array.isArray(hiddenWidgets)) hiddenWidgets = [];
 
 function applyTheme(){
   const th = THEMES.find(x => x.id === theme) || THEMES[0];
-  if (theme === 'default') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.theme = th.id;
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th.meta);
 }

@@ -48,7 +48,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.8.2"
+APP_VERSION = "0.9.0"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
@@ -512,6 +512,66 @@ def ensure_icon(champ):
 
 
 ITEM_DIR = os.path.join(CACHE, "items")
+
+
+SPLASH_DIR = os.path.join(CACHE, "splash")
+SPLASH_BASE = "https://cdn.communitydragon.org/latest/champion/%s/splash-art/centered"
+SPLASH_RETRY = 120.0
+_splash_lock = threading.Lock()
+_splash_fail = {}
+_splash_warm_at = 0.0
+
+
+def ensure_splash(champ):
+    """Download and cache the champion's centered splash art; None on failure."""
+    key = _icon_key(champ)
+    if not key:
+        return None
+    path = os.path.join(SPLASH_DIR, key + ".jpg")
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        return path
+    with _splash_lock:
+        last = _splash_fail.get(key)
+        if last is not None and time.time() - last < SPLASH_RETRY:
+            return None
+        _splash_fail[key] = time.time()
+    try:
+        os.makedirs(SPLASH_DIR, exist_ok=True)
+        req = urllib.request.Request(SPLASH_BASE % key, headers={
+            "User-Agent": "RiftLive/" + APP_VERSION,
+        })
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = r.read(4 * 1024 * 1024)
+        if data[:2] == b"\xff\xd8":
+            tmp = path + ".%d.part" % threading.get_ident()
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
+            with _splash_lock:
+                _splash_fail.pop(key, None)
+            return path
+    except Exception:
+        pass
+    return None
+
+
+def warm_splash(champs):
+    """Fetch missing splash art in the background, in the order given so the
+    player's own champion and lane opponent arrive first."""
+    global _splash_warm_at
+    now = time.time()
+    if now - _splash_warm_at < 15:
+        return
+    _splash_warm_at = now
+    missing = []
+    for c in champs:
+        if c and c not in missing:
+            key = _icon_key(c)
+            if key and not os.path.exists(os.path.join(SPLASH_DIR, key + ".jpg")):
+                missing.append(c)
+    if missing:
+        threading.Thread(target=lambda: [ensure_splash(c) for c in missing],
+                         daemon=True).start()
 
 
 def ensure_item_icon(item_id):
@@ -1048,6 +1108,8 @@ def build_state(raw):
             "level": me_card["level"] - oc["level"],
             "gold_est": me_card["gold_est"] - oc["gold_est"],
         }
+    warm_splash([me_card["champion"], oc["champion"] if opp is not None else ""]
+                + [c["champion"] for c in state["enemies_full"]])
 
     # team score from kill events
     us = them = 0
@@ -1180,6 +1242,7 @@ def build_state(raw):
     else:
         state["camps"] = _camps(game_time)
     state["tips"] = _tips(state, game_time)
+    state["next_action"] = _next_action(state, game_time)
     state["gank"] = _gank_watch(state, game_time)
     state["mapwatch"] = _map_watch(state, game_time)
     # while map frames are fresh the minimap is the authority on "missing";
@@ -1599,6 +1662,7 @@ def _camps(game_time):
         out[key] = {"next_in": int(max(0, target - game_time)),
                     "up": game_time >= target,
                     "tapped": taken is not None,
+                    "cycle": CAMP_RESPAWN if taken is not None else CAMP_FIRST,
                     "up_for": int(max(0, game_time - target))}
     return out
 
@@ -1618,23 +1682,26 @@ def _objectives(events, game_time, my_team, team_of):
         fourth = dtimes[3] if len(dtimes) >= 4 else (dtimes[-1] if dtimes else 0)
         target = fourth + 360
         out["dragon"] = {"label": "Elder", "next_in": int(max(0, target - game_time)),
-                         "up": game_time >= target, "us": us, "them": them, "soul": soul}
+                         "up": game_time >= target, "us": us, "them": them, "soul": soul,
+                         "cycle": 360}
     else:
         target = (dtimes[-1] + 300) if dtimes else 300
         out["dragon"] = {"label": "Dragon", "next_in": int(max(0, target - game_time)),
-                         "up": game_time >= target, "us": us, "them": them, "soul": None}
+                         "up": game_time >= target, "us": us, "them": them, "soul": None,
+                         "cycle": 300}
 
     barons = sorted(_n(e.get("EventTime")) for e in events if e.get("EventName") == "BaronKill")
     target = (barons[-1] + 360) if barons else 1200
     target = max(target, 1200)
     out["baron"] = {"label": "Baron", "next_in": int(max(0, target - game_time)),
-                    "up": game_time >= target, "kills": len(barons)}
+                    "up": game_time >= target, "kills": len(barons), "cycle": 360}
 
     heralds = sorted(_n(e.get("EventTime")) for e in events if e.get("EventName") == "HeraldKill")
     taken_at = heralds[-1] if heralds else _HERALD
     out["herald"] = {"next_in": int(max(0, HERALD_SPAWN - game_time)),
                      "up": taken_at is None and HERALD_SPAWN <= game_time < 1200,
                      "taken": taken_at is not None,
+                     "cycle": HERALD_SPAWN,
                      "expired": taken_at is None and game_time >= 1200}
 
     # what each side has actually taken, straight from events
@@ -1769,6 +1836,126 @@ def _tips(state, game_time):
     rank = {"warn": 0, "good": 1, "info": 2}
     tips.sort(key=lambda t: rank.get(t.get("kind"), 3))
     return tips[:14]
+
+
+def _next_action(state, game_time):
+    """The one move that matters right now, shown big on top of the tips card.
+    Wording matches the tips list so the duplicated tip is dropped on the page."""
+    me = state.get("me") or {}
+    enemies = state.get("enemies_full") or []
+    allies = state.get("team") or []
+    obj = state.get("objectives") or {}
+    drag = obj.get("dragon") or {}
+    baron = obj.get("baron") or {}
+    score = state.get("score") or {}
+    kd = (score.get("us") or 0) - (score.get("them") or 0)
+    diff = state.get("diff")
+    opp = state.get("opponent")
+    dead_enemies = [c for c in enemies if c.get("dead")]
+    dead_allies = [c for c in allies if c.get("dead") and not c.get("is_me")]
+    gold = me.get("gold") or 0
+    respawn = me.get("respawn") or 0
+
+    if _is_aram(state.get("game") or {}):
+        if me.get("dead"):
+            if gold >= 1000:
+                return T("warn",
+                         "Dead for %ds with %s gold — buy now, this is your shop." % (respawn, _k(gold)),
+                         "ميت %d ثانية ومعاك %s — اشتري دلوقتي، ده وقت الشوب." % (respawn, _k(gold)))
+            return T("warn",
+                     "Dead for %ds — watch who is still up before you run back in." % respawn,
+                     "ميت %d ثانية — شوف مين لسه واقف قبل ما تجري ترجع." % respawn)
+        if me.get("hp_pct") is not None and me["hp_pct"] <= 30:
+            return T("warn",
+                     "HP at %d%% — stand behind the wave and wait for a health pack." % me["hp_pct"],
+                     "دمك %d%% — قف ورا الويڤ واستنى هيل باك." % me["hp_pct"])
+        if len(dead_enemies) >= 3:
+            return T("good",
+                     "%d enemies down — push the wave into their turret now." % len(dead_enemies),
+                     "%d أعداء وقعوا — ادفع الويڤ على برجهم دلوقتي." % len(dead_enemies))
+        if len(dead_allies) >= 3:
+            return T("warn",
+                     "%d of your team are down — clear the wave, don't start a fight." % len(dead_allies),
+                     "%d من فريقك واقعين — نظّف الويڤ، متبدأش فايت." % len(dead_allies))
+        if gold >= 1500 and game_time > 300:
+            return T("info",
+                     "Holding %s gold — it only buys at the fountain; spend it next death." % _k(gold),
+                     "معاك %s — الفلوس بتشتري في الفاونتين بس؛ صرفها في موتك الجاي." % _k(gold))
+        return T("info",
+                 "Nothing urgent — push the wave, stay grouped, and poke from range.",
+                 "مفيش حاجة مستعجلة — ادفع الويڤ، اقعد مع الفريق، وارميهم من بعيد.")
+
+    dlabel = drag.get("label") or "Dragon"
+    dlabel_ar = "الإلدر" if dlabel == "Elder" else "الدراجون"
+    if me.get("dead"):
+        where_en = where_ar = ""
+        if drag.get("up") and respawn <= 20:
+            where_en = " Run straight to the %s fight." % dlabel
+            where_ar = " اجري على فايت %s على طول." % dlabel_ar
+        elif baron.get("up") and respawn <= 20:
+            where_en = " Baron is up — go there, don't farm on the way."
+            where_ar = " البارون فوق — روح هناك، متفارمش في السكة."
+        return T("warn",
+                 "Dead for %ds — look at the map and ping what's next.%s" % (respawn, where_en),
+                 "إنت ميت %d ثانية — بص ع الماب وعلّم على اللي بعده.%s" % (respawn, where_ar))
+    if me.get("hp_pct") is not None and me["hp_pct"] <= 30:
+        return T("warn",
+                 "HP at %d%% — back off and reset before they dive you." % me["hp_pct"],
+                 "دمك %d%% — ابعد واعمل ريست قبل ما يعملوا عليك ديف." % me["hp_pct"])
+    if baron.get("up"):
+        if len(dead_enemies) >= 2:
+            return T("good",
+                     "Baron is up and %d enemies are dead — start it now." % len(dead_enemies),
+                     "البارون فوق و%d أعداء ميتين — ابدأوه دلوقتي." % len(dead_enemies))
+        if kd <= -10:
+            return T("warn",
+                     "You're behind — Baron without vision loses games. Shove side waves instead.",
+                     "إنت متأخر — بارون من غير فيجن بيخسر ماتشات. ادفع السايد ويڤز بدل كده.")
+    if len(dead_enemies) >= 3 and game_time > 420:
+        wait = max(int(c.get("respawn") or 0) for c in dead_enemies)
+        return T("good",
+                 "%d enemies dead for up to %ds — take a turret or the objective now."
+                 % (len(dead_enemies), wait),
+                 "%d أعداء ميتين لحد %d ثانية — خد برج أو الأوبجكتيف دلوقتي."
+                 % (len(dead_enemies), wait))
+    if baron.get("up"):
+        return T("good",
+                 "Baron is up — get vision and start it with your team.",
+                 "البارون فوق — خد فيجن وابدأوه مع فريقك.")
+    if drag.get("up"):
+        return T("info",
+                 "%s is up — shove your wave and move first." % dlabel,
+                 "%s فوق — ادفع الويڤ واتحرك الأول." % dlabel_ar)
+    if 0 < (baron.get("next_in") or 999) <= 90 and game_time > 1100:
+        return T("info",
+                 "Baron in %ds — reset, spend gold, and get vision first." % baron["next_in"],
+                 "البارون بعد %d ثانية — اعمل ريست، اصرف فلوسك، وخد فيجن الأول." % baron["next_in"])
+    if 0 < (drag.get("next_in") or 999) <= 60:
+        return T("info",
+                 "%s in %ds — get vision or reset now." % (dlabel, drag["next_in"]),
+                 "%s بعد %d ثانية — خد فيجن أو ريست دلوقتي." % (dlabel_ar, drag["next_in"]))
+    if len(dead_allies) >= 3:
+        return T("warn",
+                 "%d teammates are down — give the objective, don't fight short-handed." % len(dead_allies),
+                 "%d من صحابك واقعين — سيب الأوبجكتيف، متدخلش فايت ناقصين." % len(dead_allies))
+    if game_time > 300 and gold >= 1800:
+        return T("info",
+                 "%s gold unspent — take the next safe reset; finished items win fights." % _k(gold),
+                 "معاك %s فلوس مش مصروفة — خد أقرب ريست آمن؛ الإيتمات الكاملة بتكسب فايتات." % _k(gold))
+    if diff and opp:
+        if diff["cs"] <= -15 and game_time > 480:
+            return T("warn",
+                     "%d CS behind %s — last-hit under tower, stop trading for free."
+                     % (-diff["cs"], opp["champion"]),
+                     "متأخر %d CS عن %s — لاست هيت تحت البرج، بلاش ترايدنج مجاني."
+                     % (-diff["cs"], opp["champion"]))
+        if diff["level"] <= -2:
+            return T("warn",
+                     "%d levels down — play safe and call for a gank." % (-diff["level"]),
+                     "متأخر %d ليفل — العب آمن واطلب جانك." % (-diff["level"]))
+    return T("info",
+             "Nothing urgent — farm safely, watch the minimap, and track their Flash.",
+             "مفيش حاجة مستعجلة — فارم بأمان، راقب الميني ماب، وخد بالك من الفلاش بتاعهم.")
 
 
 def _rift_tips(tips, state, game_time):
@@ -3514,6 +3701,17 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(404, json.dumps({"error": "no voice " + name}))
             else:
                 self._send(404, json.dumps({"error": "not found"}))
+        elif path.startswith("/splash/"):
+            name = unquote(path[len("/splash/"):])
+            if name.lower().endswith(".jpg"):
+                name = name[:-4]
+            fp = ensure_splash(name)
+            if fp:
+                with open(fp, "rb") as f:
+                    self._send(200, f.read(), "image/jpeg",
+                               cache="public, max-age=604800")
+            else:
+                self._send(404, json.dumps({"error": "no splash for " + name}))
         elif path.startswith("/champ/"):
             name = unquote(path[len("/champ/"):])
             if name.lower().endswith(".png"):
