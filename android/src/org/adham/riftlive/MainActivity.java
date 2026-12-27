@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
     private static final String PREFS = "rift";
     private static final String KEY_PC = "pc";
     private static final int DISCOVERY_PORT = 48899;
-    private static final int MAX_PENDING = 3;
 
     private WebView web;
     private int step = -1;
@@ -199,7 +198,13 @@ public class MainActivity extends Activity {
 
     private void speakNow(String text) {
         if (tts == null) return;
-        tts.speak(text, TextToSpeech.QUEUE_ADD, null, "rift" + (++uttSeq));
+        // FLUSH: a new line replaces whatever the engine is saying right now
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rift" + (++uttSeq));
+    }
+
+    private void stopSpeech() {
+        pendingLines.clear();
+        if (tts != null) tts.stop();
     }
 
     private class TtsBridge {
@@ -211,10 +216,16 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (ttsReady) {
                     speakNow(line);
-                } else if (pendingLines.size() < MAX_PENDING) {
+                } else {
+                    pendingLines.clear();
                     pendingLines.add(line);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            runOnUiThread(() -> stopSpeech());
         }
 
         @JavascriptInterface

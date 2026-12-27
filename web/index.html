@@ -2035,44 +2035,46 @@ function paintSnd(){
    Lines with a bundled recording play that instead, so devices with no TTS
    engine (e.g. Huawei tablets) still talk; RiftTTS stays as the fallback. */
 const TTS = window.RiftTTS || null;
-const voice = {q: [], seq: 0, els: []};
+/* one shared player for every line: a new line swaps its src, so two clips
+   can never talk over each other (Android WebView used to overlap separate
+   players, and the native TTS queued lines instead of cutting the old one) */
+const voice = {el: null, seq: 0};
 function stopVoice(){
   voice.seq++;
-  voice.q = [];
-  for (const el of voice.els){ try { el.onended = el.onerror = null; el.pause(); } catch (e) {} }
-  voice.els = [];
+  const el = voice.el;
+  if (el){
+    try { el.onended = el.onerror = null; el.pause(); } catch (e) {}
+  }
+  if (TTS && TTS.stop) try { TTS.stop(); } catch (e) {}
 }
 function playVoice(clips){
   stopVoice();
   if (!clips || !clips.length) return false;
   const my = voice.seq;
   const q = clips.slice();
-  let cur = null;
-  const warm = () => {
-    if (!q.length) return null;
-    const el = new Audio();
-    el.preload = 'auto';
-    el.src = q.shift();
-    voice.els.push(el);
-    return el;
-  };
-  let nextEl = warm();
+  if (!voice.el){
+    voice.el = new Audio();
+    voice.el.preload = 'auto';
+  }
+  const el = voice.el;
   const step = () => {
-    if (my !== voice.seq || !nextEl) return;
-    if (cur){ try { cur.pause(); } catch (e) {} cur.onended = cur.onerror = null; }
-    cur = nextEl;
-    nextEl = warm();
+    if (my !== voice.seq) return;
+    el.onended = el.onerror = null;
+    if (!q.length) return;
     let moved = false;
     const go = () => {
       if (moved) return;
       moved = true;
-      cur.onended = cur.onerror = null;
       if (my === voice.seq) step();
     };
-    cur.onended = go;
-    cur.onerror = go;
-    const p = cur.play();
-    if (p && p.catch) p.catch(go);
+    el.onended = go;
+    el.onerror = go;
+    try { el.pause(); } catch (e) {}
+    el.src = q.shift();
+    try {
+      const p = el.play();
+      if (p && p.catch) p.catch(go);
+    } catch (e) { go(); }
   };
   step();
   return true;
@@ -2080,6 +2082,7 @@ function playVoice(clips){
 function speak(en, ar, clips){
   if (!soundOn) return;
   if (clips && clips.length && playVoice(clips)) return;
+  stopVoice();
   if (!TTS || !TTS.speak) return;
   const line = isAr() ? ar : en;
   if (line) try { TTS.speak(line); } catch (e) {}
