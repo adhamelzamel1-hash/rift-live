@@ -56,7 +56,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.9.2"
+APP_VERSION = "0.9.3"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
@@ -331,6 +331,7 @@ def fetch_raw():
                 _gank_reset()
                 _item_reset()
                 _farm_reset()
+                _farm_track_reset()
                 _lead_reset()
                 _coach_reset()
                 _mw_reset()
@@ -1268,6 +1269,7 @@ def build_state(raw):
     state["death_dragon"] = _deaths_before_dragon(events, mine, game_time, aram)
     state["last_enemy_item"] = _item_watch(state, game_time)
     state["gold_series"] = {"step": GOLD_STEP, "pts": _gold_sample(state, game_time)}
+    state["farm"] = _farm_track(state, game_time, me_card, lane)
     state["ward_remind"] = _vision_watch(state, game_time)
     state["shop_ready"] = _shop_watch(state, game_time)
     state["threat_top"] = _threat_watch(state, game_time, threats)
@@ -2586,6 +2588,329 @@ def _champ_tips(tips, state, game_time):
                       "لسه مغيّرتش البوتس — سرعة الحركة بتنجيك أكتر من 15 دمج زيادة."))
 
 
+# ------------------------------------------------------ farm targets (0.9.3)
+
+FARM_GROUPS = ("lane", "jungle", "support", "aram")
+FARM_DEFAULTS = {"lane": 8.0, "jungle": 6.0, "support": 2.0, "aram": 4.5}
+FARM_TARGET_MIN = 1.0
+FARM_TARGET_MAX = 15.0
+FARM_VALID_DUR = 300          # shorter games are remakes / incomplete
+FARM_RECENT = 10              # matches used for the average and suggestion
+FARM_SUGGEST_MIN = 3          # valid games needed before suggesting anything
+FARM_SUGGEST_GAIN = 0.5       # suggestion aims a little above the recent average
+FARM_TARGETS_LOCK = threading.Lock()
+
+
+def _targets_file():
+    env = os.environ.get("RIFT_TARGETS", "").strip()
+    if env:
+        return env
+    hist = os.environ.get("RIFT_HISTORY", "").strip()
+    if hist:
+        return os.path.join(os.path.dirname(os.path.abspath(hist)), "farm_targets.json")
+    if MOCK:
+        return os.path.join(CACHE, "farm_targets_mock.json")
+    base = os.environ.get("LOCALAPPDATA") if os.name == "nt" else ""
+    if base:
+        return os.path.join(base, "Rift Live", "farm_targets.json")
+    return os.path.join(CACHE, "farm_targets.json")
+
+
+def _clamp_target(v):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(x):
+        return None
+    x = max(FARM_TARGET_MIN, min(FARM_TARGET_MAX, x))
+    return round(x * 2) / 2.0
+
+
+def _farm_group(aram, position):
+    if aram:
+        return "aram"
+    pos = (position or "").upper()
+    if pos == "JUNGLE":
+        return "jungle"
+    if pos == "UTILITY":
+        return "support"
+    return "lane"
+
+
+def load_targets():
+    out = dict(FARM_DEFAULTS)
+    try:
+        with open(_targets_file(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        saved = data.get("targets") if isinstance(data, dict) else None
+        if isinstance(saved, dict):
+            for g in FARM_GROUPS:
+                if g in saved:
+                    val = _clamp_target(saved[g])
+                    if val is not None:
+                        out[g] = val
+    except Exception:
+        pass
+    return out
+
+
+def update_targets(updates):
+    """Save target edits; a null/empty value resets that group to its default."""
+    if not isinstance(updates, dict):
+        return False, "bad_request", None
+    cur = load_targets()
+    changed = False
+    for g, v in updates.items():
+        if g not in FARM_DEFAULTS:
+            continue
+        if v is None or v == "":
+            cur[g] = FARM_DEFAULTS[g]
+        else:
+            val = _clamp_target(v)
+            if val is None:
+                return False, "bad_value", None
+            cur[g] = val
+        changed = True
+    if not changed:
+        return False, "bad_request", None
+    with FARM_TARGETS_LOCK:
+        try:
+            path = _targets_file()
+            os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "targets": cur}, f)
+            os.replace(tmp, path)
+        except Exception:
+            return False, "io", None
+    return True, None, cur
+
+
+def _match_group(m):
+    aram = (m.get("mode") or "").upper() == "ARAM"
+    return _farm_group(aram, m.get("position") or "")
+
+
+def _farm_matches(matches, group):
+    """(match, cs_per_min) for finished same-group games that are not remakes."""
+    out = []
+    for m in matches or []:
+        if not isinstance(m, dict) or _match_group(m) != group:
+            continue
+        dur = _n(m.get("duration"))
+        if dur < FARM_VALID_DUR:
+            continue
+        csm = _n(m.get("cs_per_min"))
+        if csm <= 0:
+            cs = _n(m.get("cs"))
+            if cs <= 0:
+                continue
+            csm = cs / max(dur / 60.0, 1.0)
+        out.append((m, csm))
+    return out
+
+
+def _farm_suggest(valid):
+    """Average of the last 10 same-group games + 0.5, rounded to nearest 0.5."""
+    if len(valid) < FARM_SUGGEST_MIN:
+        return None, None
+    last = valid[-FARM_RECENT:]
+    avg = sum(c for _, c in last) / float(len(last))
+    return _clamp_target(avg + FARM_SUGGEST_GAIN), avg
+
+
+def farm_targets_payload():
+    targets = load_targets()
+    matches = load_history().get("matches") or []
+    suggested, stats = {}, {}
+    for g in FARM_GROUPS:
+        valid = _farm_matches(matches, g)
+        last = valid[-FARM_RECENT:]
+        avg = (sum(c for _, c in last) / float(len(last))) if last else None
+        hits = 0
+        for m, c in last:
+            t = m.get("farm_target")
+            t = _n(t) if t is not None else 0.0
+            if t <= 0:
+                t = targets[g]
+            if c >= t:
+                hits += 1
+        stats[g] = {
+            "games": len(valid),
+            "recent_avg": round(avg, 2) if avg is not None else None,
+            "hit_pct": int(round(100.0 * hits / len(last))) if last else None,
+        }
+        sug, _ = _farm_suggest(valid)
+        suggested[g] = sug
+    return {"ok": True, "defaults": dict(FARM_DEFAULTS), "targets": targets,
+            "suggested": suggested, "stats": stats}
+
+
+# ------------------------------------------------------- live farm tracker
+
+FARM_MARK_STEP = 300          # a check point every five minutes
+FARM_BASE_MARKS = 6           # table always shows 5:00 .. 30:00
+FARM_ALERT_START = 300        # no target calls before five minutes
+FARM_BEHIND_ON = 0.90         # under 90% of target = behind
+FARM_BEHIND_OK = 0.95         # back above 95% clears it (hysteresis)
+FARM_BEHIND_CD = 180          # seconds between "behind your target" nags
+FARM_AVG_MARGIN = 0.2         # CS/min above the last-10 average to praise it
+_FARM_ALERT_SEQ = [0]
+_FARMTRACK = {"group": None, "last_t": None, "ms": {}, "alerts": {},
+              "avg": {"at": -1e9, "group": None, "avg": None, "n": 0}}
+
+
+def _farm_alerts_blank():
+    return {
+        "ahead": {"done": False, "last": None},
+        "behind": {"on": False, "at": -1e9, "last": None},
+        "milestone10": {"done": False, "last": None},
+        "avg10": {"done": False, "last": None},
+    }
+
+
+def _farm_track_reset():
+    """A new game starts with empty milestones and alerts."""
+    _FARMTRACK.update({"group": None, "last_t": None, "ms": {},
+                       "alerts": _farm_alerts_blank(),
+                       "avg": {"at": -1e9, "group": None, "avg": None, "n": 0}})
+
+
+def _farm_avg10(group, now):
+    c = _FARMTRACK["avg"]
+    if c.get("group") != group or now - _n(c.get("at")) >= 15:
+        matches = load_history().get("matches") or []
+        valid = _farm_matches(matches, group)
+        last = valid[-FARM_RECENT:]
+        c.update({"at": now, "group": group,
+                  "avg": (sum(csm for _, csm in last) / float(len(last))) if last else None,
+                  "n": len(last)})
+    return c.get("avg"), int(c.get("n") or 0)
+
+
+def _farm_track(state, game_time, me, lane, now=None):
+    gt = float(game_time or 0)
+    now = time.time() if now is None else now
+    if _FARMTRACK["last_t"] is not None and gt < _FARMTRACK["last_t"] - 5:
+        _farm_track_reset()
+    aram = bool(state.get("aram"))
+    group = _farm_group(aram, (me.get("position") or lane or ""))
+    if _FARMTRACK["group"] is not None and _FARMTRACK["group"] != group and not _FARMTRACK["ms"]:
+        _FARMTRACK["alerts"] = _farm_alerts_blank()
+    _FARMTRACK["group"] = group
+    target = load_targets()[group]
+    cs = int(me.get("cs") or 0)
+    csm = cs / max(gt / 60.0, 0.5)
+    ratio = (csm / target) if target else 0.0
+
+    prev = _FARMTRACK["last_t"]
+    watching = prev is not None and gt >= prev - 5
+    ms = _FARMTRACK["ms"]
+    marks = list(range(FARM_MARK_STEP, FARM_BASE_MARKS * FARM_MARK_STEP + 1, FARM_MARK_STEP))
+    while marks[-1] < gt:
+        marks.append(marks[-1] + FARM_MARK_STEP)
+    for mark in marks:
+        if mark in ms or gt < mark:
+            continue
+        goal = int(round(target * mark / 60.0))
+        if watching and prev < mark:
+            ms[mark] = {"t": mark, "target": goal, "actual": cs, "at": round(gt, 1)}
+        else:
+            # bridge started mid-game: the mark is gone, keep its row empty
+            ms[mark] = {"t": mark, "target": goal, "actual": None, "at": None}
+    _FARMTRACK["last_t"] = gt
+
+    al = _FARMTRACK["alerts"]
+    if not al:
+        al = _FARMTRACK["alerts"] = _farm_alerts_blank()
+    avg, an = _farm_avg10(group, now)
+    live = (state.get("status") == "in_game" and not state.get("result")
+            and not me.get("dead"))
+    if live:
+        a = al["ahead"]
+        if not a["done"] and gt >= FARM_ALERT_START and ratio >= 1.0:
+            _FARM_ALERT_SEQ[0] += 1
+            a["done"] = True
+            a["last"] = {"id": _FARM_ALERT_SEQ[0], "csm": round(csm, 1),
+                         "target": target, "time": round(gt, 1)}
+
+        m10 = al["milestone10"]
+        if not m10["done"] and gt >= 600:
+            rec10 = ms.get(600) or {}
+            goal = rec10.get("target") or int(round(target * 10))
+            hit = False
+            if (rec10.get("actual") is not None and rec10.get("at") is not None
+                    and rec10["at"] <= 660 and rec10["actual"] >= goal):
+                hit = True
+            elif 600 <= gt <= 780 and cs >= goal:
+                hit = True
+            if hit:
+                _FARM_ALERT_SEQ[0] += 1
+                m10["done"] = True
+                m10["last"] = {"id": _FARM_ALERT_SEQ[0], "cs": cs, "goal": goal,
+                               "at10": rec10.get("actual"), "time": round(gt, 1)}
+            elif gt > 780:
+                m10["done"] = True
+
+        if group != "support":
+            b = al["behind"]
+            if b["on"] and ratio >= FARM_BEHIND_OK:
+                b["on"] = False
+            elif not b["on"] and gt >= FARM_ALERT_START and ratio < FARM_BEHIND_ON:
+                b["on"] = True
+            if b["on"] and now - _n(b["at"]) >= FARM_BEHIND_CD:
+                b["at"] = now
+                _FARM_ALERT_SEQ[0] += 1
+                b["last"] = {"id": _FARM_ALERT_SEQ[0], "csm": round(csm, 1),
+                             "target": target, "ratio": round(ratio, 3),
+                             "time": round(gt, 1)}
+
+        v = al["avg10"]
+        if (not v["done"] and group != "support" and avg is not None
+                and an >= FARM_SUGGEST_MIN and gt >= FARM_ALERT_START
+                and csm >= avg + FARM_AVG_MARGIN):
+            _FARM_ALERT_SEQ[0] += 1
+            v["done"] = True
+            v["last"] = {"id": _FARM_ALERT_SEQ[0], "csm": round(csm, 1),
+                         "avg": round(avg, 1), "n": an, "time": round(gt, 1)}
+
+    ms_out = []
+    for mark in marks:
+        rec = ms.get(mark)
+        goal = (rec or {}).get("target")
+        if goal is None:
+            goal = int(round(target * mark / 60.0))
+        if rec and rec.get("at") is not None:
+            act = rec.get("actual")
+            ms_out.append({
+                "t": mark, "min": mark // 60, "target": goal, "actual": act,
+                "passed": True, "done": act is not None,
+                "ratio": (round(act / float(goal), 3)
+                          if (act is not None and goal) else None),
+            })
+        elif rec:
+            ms_out.append({"t": mark, "min": mark // 60, "target": goal,
+                           "actual": None, "passed": True, "done": False, "ratio": None})
+        else:
+            ms_out.append({"t": mark, "min": mark // 60, "target": goal,
+                           "actual": None, "passed": False, "done": False, "ratio": None})
+    alerts = {}
+    for k in ("ahead", "behind", "milestone10", "avg10"):
+        alerts[k] = (al.get(k) or {}).get("last")
+    return {
+        "group": group,
+        "target": target,
+        "cs": cs,
+        "csm": round(csm, 2),
+        "ratio": round(ratio, 3),
+        "avg10": round(avg, 2) if avg is not None else None,
+        "avg10_games": an,
+        "milestones": ms_out,
+        "alerts": alerts,
+    }
+
+
 # ------------------------------------------------------------ match history
 
 HISTORY_LOCK = threading.Lock()
@@ -2703,6 +3028,12 @@ def record_match(state):
         except Exception:
             score, parts = 0, {}
         obj = state.get("objectives") or {}
+        farm = state.get("farm") or {}
+        fgroup = farm.get("group") or _farm_group(
+            bool(state.get("aram")), me.get("position") or "")
+        ftarget = farm.get("target")
+        if ftarget is None:
+            ftarget = load_targets().get(fgroup, FARM_DEFAULTS[fgroup])
         rec = {
             "key": key,
             "at": time.time(),
@@ -2735,6 +3066,12 @@ def record_match(state):
             "enemies": _team_rows(state.get("enemies_full") or []),
             "series": [list(p) for p in
                        ((state.get("gold_series") or {}).get("pts") or [])],
+            "farm_group": fgroup,
+            "farm_target": ftarget,
+            "farm_milestones": [{"t": m.get("t"), "target": m.get("target"),
+                                 "actual": m.get("actual")}
+                                for m in (farm.get("milestones") or [])
+                                if m.get("passed")],
         }
         matches.append(rec)
         if len(matches) > 500:
@@ -3797,6 +4134,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/history/clear":
             self._send(200, json.dumps({"ok": clear_history()}))
             return
+        if path == "/farm_targets":
+            self._send(200, json.dumps(farm_targets_payload()))
+            return
         if path == "/companion/open":
             self._send(200, json.dumps(open_companion()))
             return
@@ -3913,6 +4253,27 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, ver, "text/plain; charset=utf-8")
         else:
             self._send(404, json.dumps({"error": "not found"}))
+
+    def do_POST(self):
+        path, _, _ = self.path.partition("?")
+        if path == "/farm_targets":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(min(max(n, 0), 4096)) if n > 0 else b"{}"
+                body = json.loads(raw.decode("utf-8") or "{}")
+            except Exception:
+                self._send(400, json.dumps({"ok": False, "error": "bad_json"}))
+                return
+            updates = body.get("targets") if isinstance(body, dict) else None
+            if updates is None and isinstance(body, dict):
+                updates = {k: v for k, v in body.items() if k in FARM_DEFAULTS}
+            ok, err, saved = update_targets(updates)
+            if not ok:
+                self._send(400, json.dumps({"ok": False, "error": err}))
+                return
+            self._send(200, json.dumps(farm_targets_payload()))
+            return
+        self._send(404, json.dumps({"error": "not found"}))
 
     def _file(self, name, ctype):
         fp = os.path.join(WEB, name)

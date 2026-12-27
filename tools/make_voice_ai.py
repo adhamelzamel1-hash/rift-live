@@ -248,7 +248,7 @@ def game_in_progress():
         import json
         import urllib.request
         with urllib.request.urlopen("http://127.0.0.1:8080/state", timeout=2) as r:
-            return json.load(r).get("status") == "in_game"
+            return json.load(r).get("status") in ("in_game", "champ_select")
     except Exception:
         return False
 

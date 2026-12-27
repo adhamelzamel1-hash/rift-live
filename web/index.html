@@ -1164,8 +1164,8 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stRec span{display:block;font-size:calc(8.5px*var(--tf));color:var(--dim);text-transform:uppercase;
     letter-spacing:.05em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .stRec small{display:block;color:var(--dim);font-size:calc(9.5px*var(--tf));margin-top:1px;white-space:nowrap;
-    overflow:hidden;text-overflow:ellipsis}
+  .stRec small{display:block;color:var(--dim);font-size:calc(9.5px*var(--tf));margin-top:1px;
+    line-height:1.25;overflow-wrap:anywhere}
   .stChamps{display:flex;flex-direction:column;gap:5px}
   .stChamp{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:10px;padding:5px 8px;min-width:0}
   .sav{position:relative;width:32px;height:32px;border-radius:50%;flex:0 0 auto;background:var(--card);
@@ -1412,6 +1412,314 @@
     .nextKick{flex:0 0 auto}
     .nextTxt{margin-top:0;flex:1 1 auto;min-width:0}
   }
+
+  /* ================= 0.9.3: farm card, farm sheet, farm report ================= */
+  .fc-g{--fc:#3ddc97;--fc-rgb:61,220,151;--fc2:#c8ffe4}
+  .fc-y{--fc:#ffc857;--fc-rgb:255,200,87;--fc2:#fff0c4}
+  .fc-o{--fc:#ff8a3d;--fc-rgb:255,138,61;--fc2:#ffd2b0}
+  .fc-r{--fc:#ff5d5d;--fc-rgb:255,93,93;--fc2:#ffc2c2}
+  .farmCard{--fc:#ffc857;--fc-rgb:255,200,87;--fc2:#fff0c4;
+    cursor:pointer;position:relative;overflow:hidden;
+    box-shadow:0 0 0 1px rgba(var(--fc-rgb),.34),0 10px 24px rgba(0,0,0,.32),
+      0 0 22px rgba(var(--fc-rgb),.14),0 1px 0 var(--card-glow);
+    transition:box-shadow .4s ease}
+  .farmCard:focus-visible{outline:2px solid var(--fc);outline-offset:2px}
+  .farmCard::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(130% 100% at 0% 0%,rgba(var(--fc-rgb),.16),transparent 58%)}
+  .farmCard>*{position:relative;z-index:1}
+  .fcHead{display:flex;align-items:center;gap:6px;min-width:0}
+  .fcRole{font-size:calc(8px*var(--tf));font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 6px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:42%}
+  .fcPct{margin-inline-start:auto;font-size:calc(12px*var(--tf));font-weight:900;color:var(--fc);
+    font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 12px rgba(var(--fc-rgb),.5)}
+  .fcNums{display:flex;align-items:baseline;gap:5px;margin-top:3px;line-height:1.05;min-width:0}
+  .fcNums b{font-size:calc(22px*var(--tf));font-weight:900;color:var(--fc);font-variant-numeric:tabular-nums;
+    text-shadow:0 0 14px rgba(var(--fc-rgb),.35)}
+  .fcOf{font-size:calc(11px*var(--tf));color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums;
+    white-space:nowrap}
+  .fcOf i{font-style:normal;color:var(--text)}
+  .fcOf small{font-size:calc(9px*var(--tf));color:var(--dim);font-weight:700}
+  .fcBarWrap{position:relative;height:9px;border-radius:999px;margin-top:6px;overflow:hidden;
+    background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}
+  .fcFill{display:block;height:100%;width:0;border-radius:999px;position:relative;
+    background:linear-gradient(90deg,rgba(var(--fc-rgb),.5),var(--fc) 55%,var(--fc2));
+    box-shadow:0 0 10px rgba(var(--fc-rgb),.6);
+    transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .fcFill::after{content:"";position:absolute;top:0;bottom:0;left:-45%;width:38%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);
+    animation:fcShine 2.4s ease-in-out infinite}
+  @keyframes fcShine{0%{left:-45%}62%{left:108%}100%{left:108%}}
+  @media (prefers-reduced-motion:reduce){.fcFill::after{animation:none;display:none}}
+  .fcLine{margin-top:5px;font-size:calc(10px*var(--tf));color:var(--dim);font-weight:700;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fcLine b.pos{color:var(--good)}
+  .fcLine b.neg{color:var(--bad)}
+  .fcNext{margin-top:1px;font-size:calc(9.5px*var(--tf));color:var(--dim);font-weight:600;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* farm sheet: details, catch-up calculator, graph, milestones, target editor */
+  #farmSheet{align-items:center;padding:12px calc(12px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+  .farmCardSheet{--fc:#ffc857;--fc-rgb:255,200,87;--fc2:#fff0c4;width:100%;max-width:600px;max-height:94dvh;
+    display:flex;flex-direction:column;min-height:0;
+    background:var(--card-fill) padding-box,var(--card-edge) border-box;
+    border:1px solid transparent;border-radius:18px;padding:14px;
+    box-shadow:0 0 0 1px rgba(var(--fc-rgb),.22),0 14px 40px rgba(0,0,0,.5),0 0 34px rgba(var(--fc-rgb),.14)}
+  .farmHead{display:flex;align-items:flex-start;gap:10px;flex:0 0 auto}
+  .farmHeadL{flex:1 1 auto;min-width:0}
+  .farmHead .label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .farmHeadMain{display:flex;align-items:baseline;gap:8px;margin-top:2px;flex-wrap:wrap}
+  .farmBig{font-size:calc(28px*var(--tf));font-weight:900;color:var(--fc);font-variant-numeric:tabular-nums;
+    line-height:1.05;text-shadow:0 0 18px rgba(var(--fc-rgb),.4)}
+  .farmHeadMain span{font-size:calc(12px*var(--tf));color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums}
+  .farmHead .sheetX{margin:0;flex:0 0 auto}
+  .fcBarWrap.big{height:11px;margin-top:8px;flex:0 0 auto}
+  .farmBody{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:4px;padding-inline-end:2px;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .cuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .cuCell{background:var(--card2);border-radius:10px;padding:7px 8px;min-width:0;border:1px solid transparent}
+  .cuCell b{display:block;font-size:calc(13.5px*var(--tf));font-weight:900;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cuCell span{display:block;font-size:calc(8px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.04em;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cuCell.hl{border-color:rgba(var(--fc-rgb),.4);
+    background:linear-gradient(180deg,rgba(var(--fc-rgb),.14),rgba(var(--fc-rgb),.03))}
+  .cuCell.hl b{color:var(--fc)}
+  .cuCell.neg b{color:var(--bad)}
+  .cuCell.pos b{color:var(--good)}
+  .cuEta{margin-top:6px;font-size:calc(10.5px*var(--tf));line-height:1.45;color:var(--dim);font-weight:600;
+    background:var(--card2);border-radius:10px;padding:7px 9px;border-inline-start:3px solid var(--fc)}
+  .cuEta b{color:var(--text);font-weight:800;font-variant-numeric:tabular-nums}
+  .cuEta .late{color:var(--bad);font-weight:800}
+  .cuEta .early{color:var(--good);font-weight:800}
+  .fgSeg{display:inline-flex;gap:4px;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:6px}
+  .fgSeg button{background:transparent;border:0;color:var(--dim);font-family:inherit;font-weight:800;
+    font-size:calc(9.5px*var(--tf));padding:4px 10px;border-radius:8px;min-height:28px}
+  .fgSeg button.on{background:rgba(var(--accent-rgb),.18);color:var(--text);
+    box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.35)}
+  .fgWrap{background:var(--card2);border-radius:10px;padding:6px 6px 2px;position:relative}
+  .fgWrap svg{display:block;width:100%;height:clamp(110px,22vw,170px);overflow:visible;direction:ltr}
+  .fgGrid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4;vector-effect:non-scaling-stroke;opacity:.7}
+  .fgAxis{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.8}
+  .fgTarget{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+  .fgAvg{fill:none;stroke:#9aa7b8;stroke-width:1.6;stroke-dasharray:2.5 3.5;vector-effect:non-scaling-stroke}
+  .fgActual{fill:none;stroke:var(--fc);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;
+    vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(var(--fc-rgb),.6))}
+  .fgArea{fill:url(#fgFill);stroke:none}
+  .fgDot{fill:var(--fc);stroke:var(--card2);stroke-width:1.5;vector-effect:non-scaling-stroke}
+  .fgTxt{fill:var(--dim);font-size:9px;font-weight:700;font-family:inherit}
+  .fgNote{padding:18px 8px;text-align:center;color:var(--dim);font-size:calc(10.5px*var(--tf));font-weight:600}
+  .fgLeg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px;font-size:calc(9px*var(--tf));
+    color:var(--dim);font-weight:700}
+  .fgLeg span{display:inline-flex;align-items:center;gap:5px}
+  .fgLeg i{display:inline-block;width:16px;height:0;border-top:2.5px solid var(--fc)}
+  .fgLeg i.tgt{border-top:2px dashed var(--accent)}
+  .fgLeg i.avg{border-top:2px dotted #9aa7b8}
+  .msWrap{background:var(--card2);border-radius:10px;overflow:hidden}
+  .msTable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .msTable th{font-size:calc(8px*var(--tf));text-transform:uppercase;letter-spacing:.06em;color:var(--dim);
+    font-weight:800;text-align:start;padding:6px 10px 4px}
+  .msTable td{padding:5px 10px;font-size:calc(11px*var(--tf));font-weight:700;border-top:1px solid var(--line)}
+  .msTable td:first-child{color:var(--dim)}
+  .msTable th:last-child,.msTable td:last-child{text-align:end}
+  .msTable tr.fc-g td:nth-child(3),.msTable tr.fc-g td:last-child{color:#3ddc97}
+  .msTable tr.fc-y td:nth-child(3),.msTable tr.fc-y td:last-child{color:#ffc857}
+  .msTable tr.fc-o td:nth-child(3),.msTable tr.fc-o td:last-child{color:#ff8a3d}
+  .msTable tr.fc-r td:nth-child(3),.msTable tr.fc-r td:last-child{color:#ff5d5d}
+  .msTable tr.pend td,.msTable tr.na td{color:var(--dim);opacity:.75}
+  .tgtBox{background:var(--card2);border-radius:10px;padding:8px 9px}
+  .tgtTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tgtName{font-size:calc(11px*var(--tf));font-weight:800}
+  .tgtStepper{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto}
+  .tgtBtn{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+    color:var(--text);font-size:18px;font-weight:800;line-height:1;font-family:inherit;display:inline-flex;
+    align-items:center;justify-content:center;padding:0;cursor:pointer}
+  .tgtBtn:active{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+  .tgtNum{min-width:42px;text-align:center;font-size:calc(16px*var(--tf));font-weight:900;
+    font-variant-numeric:tabular-nums}
+  .tgtStepper small{font-size:calc(8.5px*var(--tf));color:var(--dim);font-weight:700}
+  .tgtStepper.sm{gap:4px}
+  .tgtStepper.sm .tgtBtn{width:26px;height:26px;font-size:15px;border-radius:8px}
+  .tgtStepper.sm .tgtNum{min-width:34px;font-size:calc(13px*var(--tf))}
+  .tgtActs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tgtAct{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:9px;
+    padding:6px 10px;font-family:inherit;font-weight:800;font-size:calc(10px*var(--tf));min-height:32px;
+    cursor:pointer}
+  .tgtAct:active{border-color:var(--accent)}
+  .tgtAct[disabled],.tgtAct.off{opacity:.45;cursor:default}
+  .tgtAct.sug{border-color:rgba(var(--accent-rgb),.5);color:var(--accent)}
+  .tgtAct.sm{min-height:28px;padding:4px 8px;font-size:calc(9.5px*var(--tf))}
+  .tgtHint{margin-top:6px;font-size:calc(9.5px*var(--tf));color:var(--dim);font-weight:600;line-height:1.35}
+  .tgtHint.ok{color:var(--good)}
+  .tgtHint.err{color:var(--bad)}
+  /* phones: catch-up cells get two columns so values like "10.4 CS/min" never truncate */
+  @media (max-width:460px){
+    .cuGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+
+  /* stats: farm targets editor + end-of-match farm report */
+  .stTgts{display:flex;flex-direction:column;gap:6px}
+  .stTgt{background:var(--card2);border-radius:11px;padding:7px 9px;min-width:0}
+  .stTgtTop{display:flex;align-items:center;gap:8px}
+  .stTgtTop>b{font-size:calc(12px*var(--tf));font-weight:800;flex:1 1 auto;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .stTgtMeta{display:block;font-size:calc(9.5px*var(--tf));color:var(--dim);font-weight:600;margin-top:3px;
+    line-height:1.35}
+  .stTgtActs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .stFarmRep .frTop{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding:8px 10px;
+    border-radius:11px;border:1px solid rgba(var(--fc-rgb),.35);
+    background:linear-gradient(180deg,rgba(var(--fc-rgb),.16),rgba(var(--fc-rgb),.03))}
+  .frBig{flex:0 0 auto;text-align:center;min-width:64px}
+  .frBig b{display:block;font-size:calc(22px*var(--tf));font-weight:900;color:var(--fc);line-height:1.05;
+    font-variant-numeric:tabular-nums}
+  .frBig span{display:block;font-size:calc(7.5px*var(--tf));color:var(--dim);text-transform:uppercase;
+    letter-spacing:.05em;font-weight:800}
+  .frMeta{flex:1 1 auto;min-width:0}
+  .frMeta b{display:block;font-size:calc(11.5px*var(--tf));font-weight:800;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .frMeta small{display:block;font-size:calc(9.5px*var(--tf));color:var(--dim);font-weight:600;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .frCells{margin-bottom:6px}
+  .frTip{margin-top:6px;background:var(--card2);border-radius:10px;padding:7px 9px;
+    border-inline-start:3px solid var(--fc);font-size:calc(10.5px*var(--tf));line-height:1.4;
+    color:var(--dim);font-weight:600}
+  .frTip b{display:block;color:var(--text);font-size:calc(9px*var(--tf));text-transform:uppercase;
+    letter-spacing:.06em;margin-bottom:2px}
+
+  /* compact farm card on phones and short landscape */
+  @media (orientation:portrait) and (max-height:960px), (orientation:landscape) and (max-height:560px){
+    .farmCard{padding:4px 7px}
+    .fcHead{gap:4px}
+    .fcRole{font-size:calc(7.5px*var(--tf));padding:0 5px}
+    .fcPct{font-size:calc(10.5px*var(--tf))}
+    .fcNums{margin-top:1px}
+    .fcNums b{font-size:calc(16px*var(--tf))}
+    .fcOf{font-size:calc(9.5px*var(--tf))}
+    .fcBarWrap{height:6px;margin-top:3px}
+    .fcFill::after{animation-duration:2.8s}
+    .fcLine{margin-top:3px;font-size:calc(9px*var(--tf))}
+    .fcNext{margin-top:0;font-size:calc(8.5px*var(--tf))}
+  }
+  @media (orientation:portrait) and (max-height:860px){
+    .fcLine{display:none}
+    .farmCard{padding:3px 6px}
+    .fcNums b{font-size:calc(15px*var(--tf))}
+  }
+  @media (orientation:landscape) and (max-height:560px) and (max-width:1100px){
+    .farmCard{display:grid;grid-template-columns:auto auto minmax(0,1fr);
+      grid-template-areas:"lab nums pct" "bar bar bar" "next next next";
+      column-gap:6px;align-items:baseline;padding:2px 6px}
+    .fcHead{display:contents}
+    .fcHead .label{grid-area:lab}
+    .fcRole{display:none}
+    .fcPct{grid-area:pct;font-size:calc(9.5px*var(--tf));align-self:center}
+    .fcNums{grid-area:nums;margin-top:0}
+    .fcNums b{font-size:calc(13px*var(--tf))}
+    .fcOf{font-size:calc(8.5px*var(--tf))}
+    .fcOf small{font-size:calc(7.5px*var(--tf))}
+    .fcBarWrap{grid-area:bar;height:5px;margin-top:2px}
+    .fcLine{display:none}
+    .fcNext{grid-area:next;margin-top:0;font-size:calc(8px*var(--tf))}
+  }
+  /* compact laptop / tablet landscape: 1280x720, 1366x768 must fit without scroll */
+  @media (orientation:landscape) and (min-width:1100px) and (max-height:1000px){
+    :root{--tf:1.22}
+    header{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px}
+    .card{padding:7px;border-radius:13px}
+    .col-a,.col-b{gap:6px}
+    .avatar{width:64px;height:64px;font-size:calc(20px*var(--tf))}
+    .mav{width:44px;height:44px;font-size:calc(12px*var(--tf));border-width:2px}
+    .cav{width:44px;height:44px}
+    .side{padding:4px 6px}
+    .side .who{margin-top:1px;font-size:calc(13px*var(--tf))}
+    .side .sub{font-size:calc(9.5px*var(--tf));margin-top:1px}
+    .tiles{gap:5px;margin-top:4px}
+    .tile{padding:4px 3px}
+    .tile b{font-size:calc(15px*var(--tf))}
+    .tile span,.dcell span,.obj span{font-size:calc(8.5px*var(--tf))}
+    .diff{gap:5px;margin-top:3px}
+    .dcell{padding:3px}
+    .dcell b{font-size:calc(15px*var(--tf))}
+    .scoreline{gap:6px;margin-bottom:3px}
+    .killCard .scoreline{margin-bottom:2px}
+    .foeLine{margin-top:2px}
+    .mname{font-size:calc(9px*var(--tf))}
+    .scoreline .roster{gap:4px;margin-top:2px}
+    .mate{flex-direction:row;gap:3px;justify-content:center}
+    .objs{gap:5px;margin-top:3px}
+    .objs .obj{padding:4px 7px}
+    .objs .oico{width:24px;height:24px}
+    .objs .oemo{font-size:calc(13px*var(--tf))}
+    .objs.wide .oico{width:22px;height:22px}
+    .objs.wide .oemo{font-size:calc(11px*var(--tf))}
+    .objs .obj b{font-size:calc(13px*var(--tf))}
+    .label{font-size:calc(9.5px*var(--tf))}
+    .tip{font-size:calc(12px*var(--tf));padding:2px 0}
+    .nextBox{margin-top:4px;padding:4px 8px 5px}
+    .nextKick{font-size:calc(8px*var(--tf))}
+    .nextTxt{font-size:calc(11px*var(--tf))}
+    .ultRow{gap:4px;margin-top:4px}
+    .ultBtn{max-width:130px;padding:2px 6px;column-gap:4px}
+    .uav{width:24px;height:24px}
+    .uav svg{inset:-3px;width:30px;height:30px}
+    .ultBtn b{font-size:calc(9px*var(--tf))}
+    .ultBtn small{font-size:calc(10px*var(--tf))}
+    .spellRow{margin-top:3px;gap:4px}
+    .spellBtn{min-height:24px;padding:1px 6px}
+    .spellBtn small{font-size:calc(10.5px*var(--tf))}
+    .itemrow+.itemrow{margin-top:3px}
+    .statline,.tally{margin-top:3px;font-size:calc(9.5px*var(--tf))}
+    .fightRow{gap:6px;margin-top:3px}
+    .fightAvs{gap:4px}
+    .fav{width:24px;height:24px}
+    .ringWrap,.ringWrap svg{width:30px;height:30px}
+    .fightNext{gap:5px}
+    .fightNextTxt b{font-size:calc(12px*var(--tf))}
+    .fightInfo{margin-top:2px}
+    #goldCard #goldGraph{height:34px}
+    #goldCard .goldTop{margin-top:1px}
+    .farmCard{padding:6px 8px}
+    .fcNums b{font-size:calc(18px*var(--tf))}
+    .fcPct{font-size:calc(11px*var(--tf))}
+    .fcBarWrap{height:7px;margin-top:4px}
+    .fcLine{margin-top:3px;font-size:calc(9.5px*var(--tf))}
+    .fcNext{font-size:calc(8.5px*var(--tf))}
+    #tipsCard{flex:1 1 auto;justify-content:flex-start}
+    #tips{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+    .tip{font-size:calc(13px*var(--tf))}
+  }
+  /* 4K / huge TVs (CSS pixels stay big on a 3840x2160 screen) */
+  @media (orientation:landscape) and (min-width:2200px){
+    :root{--tf:2.1}
+    .card{padding:18px;border-radius:20px}
+    .col-a,.col-b{gap:14px}
+    .avatar{width:140px;height:140px;font-size:calc(42px*var(--tf))}
+    .mav{width:96px;height:96px;font-size:calc(25px*var(--tf));border-width:4px}
+    .cav{width:96px;height:96px}
+    .fav{width:52px;height:52px}
+    .ringWrap,.ringWrap svg{width:62px;height:62px}
+    .objs .oico{width:46px;height:46px}
+    .objs.wide .oico{width:38px;height:38px}
+    .uav{width:52px;height:52px}
+    .uav svg{inset:-6px;width:64px;height:64px}
+    .ultBtn{max-width:250px;padding:7px 12px;column-gap:8px}
+    .ultBtn b{font-size:calc(11px*var(--tf))}
+    .ultBtn small{font-size:calc(13px*var(--tf))}
+    .spellBtn{min-height:44px;padding:6px 11px}
+    .farmCard{padding:16px 18px}
+    .fcNums{line-height:1.2}
+    .fcNums b{font-size:calc(28px*var(--tf))}
+    .fcPct{font-size:calc(14px*var(--tf))}
+    .fcRole{font-size:calc(9px*var(--tf));padding:2px 8px}
+    .fcBarWrap{height:14px;margin-top:8px}
+    .fcLine{margin-top:7px;font-size:calc(12px*var(--tf))}
+    .fcNext{font-size:calc(11px*var(--tf))}
+    .tip{font-size:calc(15px*var(--tf))}
+    .tgtBtn{width:42px;height:42px;font-size:24px}
+    .farmCardSheet{max-width:900px;padding:22px}
+    .fgWrap svg{height:260px}
+  }
 </style>
 </head>
 <body>
@@ -1574,6 +1882,19 @@
       <div class="spellRow" id="spellBtns"></div>
     </div>
 
+    <div class="card farmCard" id="farmCard" role="button" tabindex="0"
+      data-tip="Tap to open farm details, graph and settings">
+      <div class="fcHead">
+        <span class="label" data-t="Farm target">Farm target</span>
+        <span class="fcRole" id="farmRole"></span>
+        <span class="fcPct" id="farmPct">—</span>
+      </div>
+      <div class="fcNums"><b id="farmCsm">0.0</b><span class="fcOf">/ <i id="farmTgt">8.0</i> <small data-t="CS/min">CS/min</small></span></div>
+      <div class="fcBarWrap"><i id="farmFill" class="fcFill"></i></div>
+      <div class="fcLine" id="farmLine">—</div>
+      <div class="fcNext" id="farmNext">—</div>
+    </div>
+
     <div class="card" id="tipsCard">
       <div class="label"><span data-t="What to do">What to do</span> <span class="hint" id="tipPage"></span></div>
       <div class="nextBox hide" id="nextBox"><div class="nextKick" data-t="NEXT MOVE">NEXT MOVE</div><div class="nextTxt" id="nextTxt"></div></div>
@@ -1702,6 +2023,20 @@
       <button class="sheetX" id="statsClose" type="button" aria-label="close">✕</button>
     </div>
     <div class="statsBody" id="statsBody" tabindex="-1"></div>
+  </div>
+</div>
+
+<div class="sheet hide" id="farmSheet">
+  <div class="farmCardSheet" id="farmSheetCard" role="dialog" aria-label="Farm details">
+    <div class="farmHead">
+      <div class="farmHeadL">
+        <div class="label"><span data-t="FARM TARGET">FARM TARGET</span> <span class="fcRole" id="fsRole"></span></div>
+        <div class="farmHeadMain"><b class="farmBig" id="fsPct">—</b><span id="fsCsm">—</span></div>
+      </div>
+      <button class="sheetX" id="farmClose" type="button" aria-label="close">✕</button>
+    </div>
+    <div class="fcBarWrap big"><i id="fsFill" class="fcFill"></i></div>
+    <div class="farmBody" id="farmBody"></div>
   </div>
 </div>
 
@@ -1927,7 +2262,56 @@ const AR = {
   'Not enough data for this game': 'مفيش بيانات كفاية للماتش ده',
   'Back': 'رجوع', 'Win': 'فوز', 'Loss': 'خسارة', 'Draw': 'تعادل',
   'Score': 'السكور', 'CS/min': 'فارم/دقيقة', 'Items': 'الآيتمز',
-  'STATS': 'الإحصائيات', 'Score {0}/100': 'السكور {0} من 100'
+  'STATS': 'الإحصائيات', 'Score {0}/100': 'السكور {0} من 100',
+  /* 0.9.3 farm target, catch-up calculator, milestones, farm report */
+  'Farm target': 'هدف الفارم', 'Farm targets': 'أهداف الفارم', 'Lane': 'اللين',
+  'Tap to open farm details, graph and settings': 'دوس تفتح تفاصيل الفارم والرسم والإعدادات',
+  'FARM TARGET': 'هدف الفارم',
+  '{0} CS · expected {1}': '{0} فارم · المتوقع {1}',
+  'Next {0} CS by {1}': 'الجاي {0} فارم عند {1}',
+  'need {0}/min': 'محتاج {0}/دقيقة',
+  'Next goal reached — keep going!': 'وصلت للهدف الجاي — كمّل!',
+  'Current': 'الحالي', 'Target': 'الهدف', 'Behind': 'متأخر', 'Ahead': 'متقدم',
+  'Next Goal': 'الهدف الجاي', 'Remaining': 'الفاضل', 'Required Pace': 'المطلوب في الدقيقة',
+  'Scheduled': 'الموعد المحدد', 'Projected arrival': 'الوصول المتوقع',
+  'at your current pace': 'بمعدلك الحالي', 'on time': 'في الميعاد',
+  '{0} late': 'متأخر {0}', '{0} early': 'بدري {0}',
+  'Farm graph': 'رسم الفارم', 'Last 5 min': 'آخر 5 دقايق', 'Full match': 'الماتش كله',
+  'Not enough data yet': 'لسه مفيش بيانات كفاية',
+  'Actual farm': 'الفارم الفعلي', 'Target line': 'خط الهدف', 'Avg last 10': 'متوسط آخر 10',
+  'Milestones': 'الأهداف المرحلية', 'Time': 'الوقت', 'Actual': 'الفعلي', 'Status': 'الحالة',
+  'Personal target': 'هدفك الشخصي', 'Suggest for me': 'اقترحلي',
+  'Saved on the PC — every device uses it': 'اتحفظ على الكمبيوتر — كل الأجهزة تستخدمه',
+  'Could not save — check the PC': 'مش عارف أحفظ — اتأكد من الكمبيوتر',
+  'Catch-up calculator': 'حاسبة التعويض',
+  'Last 10 avg {0} CS/min · {1}% hit target': 'متوسط آخر 10: {0} فارم/دقيقة · {1}% حققوا الهدف',
+  'Last 10 avg {0} CS/min': 'متوسط آخر 10: {0} فارم/دقيقة',
+  'No finished games for this role yet': 'لسه مفيش ماتشات كاملة للدور ده',
+  'Need 3 finished games to suggest': 'محتاج 3 ماتشات كاملة على الأقل عشان أقترح',
+  '{0} games': '{0} ماتش',
+  'AHEAD OF TARGET!': 'سابق هدف الفارم!', 'BEHIND YOUR TARGET': 'متأخر عن هدف الفارم',
+  '10-MINUTE GOAL!': 'هدف العشر دقايق!', 'BEATING YOUR AVERAGE!': 'أحسن من متوسطك!',
+  '{0} CS/min vs {1} target': '{0} فارم/دقيقة مقابل هدف {1}',
+  '{0} CS at 10:00 — goal {1}': '{0} فارم في 10:00 — الهدف {1}',
+  '{0} CS/min — last 10 games averaged {1}': '{0} فارم/دقيقة — متوسط آخر 10 جيمات {1}',
+  'Farm report': 'تقرير الفارم', 'Target hit': 'نسبة تحقيق الهدف', 'Target used': 'الهدف المستخدم',
+  'Best stage': 'أفضل مرحلة', 'Weakest stage': 'أضعف مرحلة', 'vs last 10': 'مقارنة بآخر 10',
+  'Personal record': 'الرقم القياسي', 'New personal best!': 'رقم قياسي جديد!',
+  'Best: {0} CS/min': 'أفضل رقم: {0} فارم/دقيقة',
+  'No past games for this role yet': 'لسه مفيش ماتشات قديمة للدور ده',
+  'Recommendation': 'توصية',
+  'No milestone data saved for this game.': 'مفيش بيانات أهداف مرحلية محفوظة للماتش دي.',
+  'Your farm dipped around {0} ({1}% of the target). Watch that stage next game.':
+    'فارمك وقع حوالي {0} ({1}% من الهدف). خد بالك من المرحلة دي في الماتش الجاي.',
+  'You are {0} CS short of your target — clear the side waves before you roam.':
+    'ناقصك {0} فارم عن هدفك — نضّف الويفات الجانبية قبل ما تروح تساعد.',
+  'You missed the target by a small margin — keep your farm pace through the mid game.':
+    'فوّت الهدف بفرق بسيط — حافظ على إيقاع الفارم في نص الماتش.',
+  'Target hit and above your last-10 average — try raising your target by 0.5.':
+    'حققت الهدف وأحسن من متوسط آخر 10 — جرّب ترفع هدفك نص.',
+  'Target hit! You were strongest around {0} ({1}%) — keep that pace going.':
+    'حققت الهدف! أقوى مرحلة عندك كانت حوالي {0} ({1}%) — حافظ على الإيقاع.',
+  'Target hit — keep it up.': 'حققت الهدف — كمّل كده.'
 };
 let lang = localStorage.getItem('riftLang') === 'ar' ? 'ar' : 'en';
 const isAr = () => lang === 'ar';
@@ -2152,6 +2536,7 @@ const POOL_CAT = {
   dragonThem: 'objectives', baronOurs: 'objectives', baronThem: 'objectives',
   turretDown: 'objectives', turretLost: 'objectives',
   farmBehind: 'farm', farmLead: 'farm', farmBetter: 'farm', goldBuy: 'farm',
+  farmAhead: 'farm', farmBehindTarget: 'farm', farmMilestone10: 'farm', farmAvg10: 'farm',
   wardSoon: 'vision',
   itemDone: 'items',
   gameStart: 'match', winEnd: 'match', loseEnd: 'match'
@@ -2160,7 +2545,8 @@ const POOL_PRIO = {
   laneIncoming: 3, laneNear: 3, jgMissing: 3, missingOne: 3, missingMany: 3,
   junglerUlt: 3, dragon30: 3, baron30: 3, dragonJg: 3,
   kill: 1, double: 1, triple: 1, quadra: 1, penta: 1, enemyDown: 1, shutdown: 1,
-  allyDown: 1, farmLead: 1, farmBetter: 1, gameStart: 1
+  allyDown: 1, farmLead: 1, farmBetter: 1, gameStart: 1,
+  farmAhead: 1, farmBehindTarget: 1, farmMilestone10: 1, farmAvg10: 1
 };
 const CATS = [
   ['fights', 'Fights & kills'], ['danger', 'Danger alerts'],
@@ -2223,6 +2609,7 @@ function applyLangUI(){
   paintUpd();
   paintLook();
   if (statsOpen) paintStats();
+  if (farmOpen) paintFarmSheet();
   if (lastState) render(lastState);
 }
 $('langBtn').addEventListener('click', () => {
@@ -3202,6 +3589,30 @@ const SAY = {
   deathBeforeDragon: [
     ["That's your third death before Dragon — play safer.", 'دي تالت مرة تموت قبل الدراجون، خليك حذر.']
   ],
+  farmAhead: [
+    ["Nice one — you're ahead of your farm target!", 'عاش يا وحش، إنت سابق هدف الفارم!'],
+    ["Nice one — you're ahead of your farm target!", 'عاش يا وحش، إنت سابق هدف الفارم!'],
+    ["Nice one — you're ahead of your farm target!", 'عاش يا وحش، إنت سابق هدف الفارم!'],
+    ["Nice one — you're ahead of your farm target!", 'عاش يا وحش، إنت سابق هدف الفارم!']
+  ],
+  farmBehindTarget: [
+    ["Focus on farming a bit — you're behind your target.", 'ركز في الفارم شوية، إنت متأخر عن هدفك.'],
+    ["Focus on farming a bit — you're behind your target.", 'ركز في الفارم شوية، إنت متأخر عن هدفك.'],
+    ["Focus on farming a bit — you're behind your target.", 'ركز في الفارم شوية، إنت متأخر عن هدفك.'],
+    ["Focus on farming a bit — you're behind your target.", 'ركز في الفارم شوية، إنت متأخر عن هدفك.']
+  ],
+  farmMilestone10: [
+    ["Nice! You hit your ten-minute farm goal.", 'جامد! وصلت لهدف العشر دقايق.'],
+    ["Nice! You hit your ten-minute farm goal.", 'جامد! وصلت لهدف العشر دقايق.'],
+    ["Nice! You hit your ten-minute farm goal.", 'جامد! وصلت لهدف العشر دقايق.'],
+    ["Nice! You hit your ten-minute farm goal.", 'جامد! وصلت لهدف العشر دقايق.']
+  ],
+  farmAvg10: [
+    ["You're doing better than your last ten games' average.", 'إنت كده أحسن من متوسط آخر عشر جيمات.'],
+    ["You're doing better than your last ten games' average.", 'إنت كده أحسن من متوسط آخر عشر جيمات.'],
+    ["You're doing better than your last ten games' average.", 'إنت كده أحسن من متوسط آخر عشر جيمات.'],
+    ["You're doing better than your last ten games' average.", 'إنت كده أحسن من متوسط آخر عشر جيمات.']
+  ],
   dragonJg: [
     ['Enemy jungler is on dragon! Go steal it or take his camps!', 'الجنغل بتاعهم على الدراجون! روح اسرقه أو خد الجل بتاعه!'],
     ['He is doing dragon! Ping your team and get there!', 'هو بيعمل دراجون! نبّه فريقك وروحله بسرعة!'],
@@ -3338,6 +3749,10 @@ const VOICE_ALT = {
   laneIncoming: 'cddcd',
   laneNear: 'ccdcc',
   farmBehind: 'dddddd',
+  farmAhead: 'bcd.',
+  farmBehindTarget: 'bcd.',
+  farmMilestone10: 'bcd.',
+  farmAvg10: 'bcd.',
   dragonJg: 'bbdbb',
   jgMissing: 'ddd',
   dragon90: 'ddd',
@@ -3394,7 +3809,8 @@ function sayPick(pool, vars){
   sayLast[pool] = i;
   let text = arr[i][isAr() ? 1 : 0];
   if (vars) for (const k in vars) text = text.split('{' + k + '}').join(vars[k]);
-  const alt = (VOICE_ALT[pool] || '')[i] || '';
+  const altRaw = (VOICE_ALT[pool] || '')[i] || '';
+  const alt = altRaw === '.' ? '' : altRaw;
   let voice = '';
   if (alt){
     voice = Math.random() < 0.5 ? '' : alt;
@@ -3674,6 +4090,11 @@ function funEvents(s){
   const farmId = s.farm_behind ? s.farm_behind.id : null;
   const leadId = s.farm_lead ? s.farm_lead.id : null;
   const betterId = s.farm_better ? s.farm_better.id : null;
+  const fa = (s.farm && s.farm.alerts) || {};
+  const fAheadId = fa.ahead ? fa.ahead.id : null;
+  const fBehindId = fa.behind ? fa.behind.id : null;
+  const fMsId = fa.milestone10 ? fa.milestone10.id : null;
+  const fAvgId = fa.avg10 ? fa.avg10.id : null;
   const ddId = s.death_dragon ? s.death_dragon.id : null;
   const dragonJgId = s.dragon_jg ? s.dragon_jg.id : null;
   const threatId = s.threat_top ? s.threat_top.id : null;
@@ -3692,6 +4113,7 @@ function funEvents(s){
             fbId: fbId, turretId: turretId, allyId: allyId, enemyId: enemyId, drakeId: drakeId,
             itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId,
             leadId: leadId, betterId: betterId, ddId: ddId,
+            fAheadId: fAheadId, fBehindId: fBehindId, fMsId: fMsId, fAvgId: fAvgId,
             threatId: threatId, wardId: wardId, shopId: shopId,
             baronUs: baronUs, baronThem: baronThem, allDead: allDead};
     wasDead = !!me.dead;
@@ -3762,6 +4184,53 @@ function funEvents(s){
                 t('{0} CS/min — your last {1} games averaged {2}',
                   Number(fb.csm || 0).toFixed(1), fb.n, Number(fb.avg || 0).toFixed(1)) +
                 ' — ' + line, 3200);
+      sfx.coin();
+    }
+  }
+
+  if (fAheadId != null && fAheadId !== seen.fAheadId){
+    seen.fAheadId = fAheadId;
+    if (announceOn('farmAhead')){
+      const a = fa.ahead;
+      const line = sayLine('farmAhead');
+      showParty('good', '🌾', t('AHEAD OF TARGET!'),
+        t('{0} CS/min vs {1} target', Number(a.csm || 0).toFixed(1), Number(a.target || 0).toFixed(1)) +
+        ' — ' + line, 3200);
+      sfx.coin();
+    }
+  }
+
+  if (fBehindId != null && fBehindId !== seen.fBehindId){
+    seen.fBehindId = fBehindId;
+    if (announceOn('farmBehindTarget')){
+      const b = fa.behind;
+      const line = sayLine('farmBehindTarget');
+      showParty('warn', '🌾', t('BEHIND YOUR TARGET'),
+        t('{0} CS/min vs {1} target', Number(b.csm || 0).toFixed(1), Number(b.target || 0).toFixed(1)) +
+        ' — ' + line, 3400);
+      sfx.warn();
+    }
+  }
+
+  if (fMsId != null && fMsId !== seen.fMsId){
+    seen.fMsId = fMsId;
+    if (announceOn('farmMilestone10')){
+      const m = fa.milestone10;
+      const line = sayLine('farmMilestone10');
+      showParty('good', '🎯', t('10-MINUTE GOAL!'),
+        t('{0} CS at 10:00 — goal {1}', m.cs, m.goal) + ' — ' + line, 3200);
+      sfx.jingle();
+    }
+  }
+
+  if (fAvgId != null && fAvgId !== seen.fAvgId){
+    seen.fAvgId = fAvgId;
+    if (announceOn('farmAvg10')){
+      const a = fa.avg10;
+      const line = sayLine('farmAvg10');
+      showParty('good', '📈', t('BEATING YOUR AVERAGE!'),
+        t('{0} CS/min — last 10 games averaged {1}', Number(a.csm || 0).toFixed(1), Number(a.avg || 0).toFixed(1)) +
+        ' — ' + line, 3200);
       sfx.coin();
     }
   }
@@ -4212,6 +4681,345 @@ function renderChampSelect(cs){
     : t('Pick fast and lock in before the timer runs out');
 }
 
+/* -------------------------------------------------- farm target card & sheet
+   Targets live on the PC bridge (/farm_targets), so the phone and the TV share
+   the same values and clearing match history never touches them. */
+const FARM_DEFS = {lane: 8.0, jungle: 6.0, support: 2.0, aram: 4.5};
+const FARM_GROUPS = [['lane', 'Lane'], ['jungle', 'Jungle'], ['support', 'Support'], ['aram', 'ARAM']];
+let farmCfg = null, farmOpen = false, farmWin = '5', farmPaintAt = 0, farmPointer = false;
+let farmSavedMsg = '', farmSavedTimer = 0;
+
+function farmGroupLabel(g, s){
+  if (g === 'aram') return t('ARAM');
+  if (g === 'jungle') return t('Jungle');
+  if (g === 'support') return t('Support');
+  return (s && s.lane) ? laneTag(s.lane) : t('Lane');
+}
+function farmCls(ratio){ return ratio >= 1 ? 'fc-g' : ratio >= 0.9 ? 'fc-y' : ratio >= 0.75 ? 'fc-o' : 'fc-r'; }
+function farmEmoji(ratio){ return ratio >= 1 ? '🟢' : ratio >= 0.9 ? '🟡' : ratio >= 0.75 ? '🟠' : '🔴'; }
+function farmCalc(s){
+  const f = s && s.farm;
+  if (!f) return null;
+  const cs = Number(f.cs) || 0;
+  const gt = Number((s.game && s.game.time) || 0);
+  const mins = Math.max(gt / 60, 0.5);
+  const target = Number(f.target) || 0;
+  const csm = Number(f.csm) || (cs / mins);
+  const ratio = target > 0 ? csm / target : 0;
+  const pct = Math.round(ratio * 100);
+  const expected = Math.round(target * mins);
+  const diff = cs - expected;
+  const marks = Array.isArray(f.milestones) ? f.milestones : [];
+  let next = null;
+  for (let i = 0; i < marks.length; i++){
+    const m = marks[i];
+    if (m.passed) continue;
+    const goal = Math.round(Number(m.target) || 0);
+    if (m.t > gt && goal > cs){
+      next = {min: m.min || Math.round(m.t / 60), t: m.t, goal};
+      break;
+    }
+  }
+  if (!next){
+    let min = (Math.floor(gt / 300) + 1) * 5;
+    if (marks.length){
+      const last = marks[marks.length - 1];
+      const lastMin = last.min || Math.round(last.t / 60);
+      if (min <= lastMin) min = lastMin + 5;
+    }
+    let goal = Math.round(target * min);
+    while (goal <= cs && min < 90){ min += 5; goal = Math.round(target * min); }
+    next = {min, t: min * 60, goal};
+  }
+  const remaining = Math.max(0, next.goal - cs);
+  const leftMin = Math.max(next.min - gt / 60, 0.25);
+  const req = remaining / leftMin;
+  const arrival = csm > 0 ? (next.goal / csm) * 60 : null;
+  return {f, cs, gt, mins, target, csm, ratio, pct, expected, diff, next, remaining, req, arrival};
+}
+function paintFarmCard(s){
+  const card = $('farmCard');
+  if (!card) return;
+  const c = farmCalc(s);
+  if (!c){ card.classList.add('hide'); return; }
+  if (hiddenWidgets.indexOf('farmCard') < 0) card.classList.remove('hide');
+  const cl = farmCls(c.ratio);
+  card.classList.remove('fc-g', 'fc-y', 'fc-o', 'fc-r');
+  card.classList.add(cl);
+  $('farmCsm').textContent = c.csm.toFixed(1);
+  $('farmTgt').textContent = c.target.toFixed(1);
+  $('farmPct').textContent = farmEmoji(c.ratio) + ' ' + c.pct + '%';
+  $('farmRole').textContent = farmGroupLabel(farmGroupOfState(s), s);
+  $('farmFill').style.width = Math.max(0, Math.min(100, c.pct)) + '%';
+  const df = c.diff;
+  setHTML($('farmLine'), esc(t('{0} CS · expected {1}', c.cs, c.expected)) +
+    ' <b class="' + (df > 0 ? 'pos' : df < 0 ? 'neg' : '') + '">' + esc(signed(df)) + '</b>');
+  let nx;
+  if (c.remaining > 0){
+    nx = t('Next {0} CS by {1}', c.next.goal, mmss(c.next.t)) + ' · ' + t('need {0}/min', c.req.toFixed(1));
+  } else nx = t('Next goal reached — keep going!');
+  $('farmNext').textContent = nx;
+  card.title = t('Tap to open farm details, graph and settings');
+  card.setAttribute('aria-label', t('Farm target') + ' — ' + t('Tap to open farm details, graph and settings'));
+}
+function farmGroupOfState(s){
+  const f = s && s.farm;
+  if (f && f.group) return f.group;
+  return aramNow ? 'aram' : 'lane';
+}
+async function loadTargets(){
+  try {
+    const r = await fetch('/farm_targets', {cache: 'no-store'});
+    const d = await r.json();
+    if (d && d.ok){ farmCfg = d; return true; }
+  } catch (e) {}
+  return false;
+}
+async function saveFarmTarget(group, val){
+  try {
+    const r = await fetch('/farm_targets', {
+      method: 'POST', cache: 'no-store',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({targets: {[group]: val}})
+    });
+    const d = await r.json();
+    if (d && d.ok){
+      farmCfg = d;
+      farmSavedMsg = t('Saved on the PC — every device uses it');
+      clearTimeout(farmSavedTimer);
+      farmSavedTimer = setTimeout(() => {
+        farmSavedMsg = '';
+        if (farmOpen) paintFarmSheet();
+      }, 2400);
+      return true;
+    }
+  } catch (e) {}
+  farmSavedMsg = t('Could not save — check the PC');
+  clearTimeout(farmSavedTimer);
+  farmSavedTimer = setTimeout(() => {
+    farmSavedMsg = '';
+    if (farmOpen) paintFarmSheet();
+  }, 3000);
+  return false;
+}
+function openFarm(){
+  if (!lastState || !lastState.farm) return;
+  closeMate();
+  closeBoard();
+  $('lookSheet').classList.add('hide');
+  farmOpen = true;
+  farmSavedMsg = '';
+  $('farmSheet').classList.remove('hide');
+  sfx.click();
+  paintFarmSheet();
+  loadTargets().then(ok => { if (ok && farmOpen) paintFarmSheet(); });
+}
+function closeFarm(){
+  farmOpen = false;
+  $('farmSheet').classList.add('hide');
+}
+function msTableHTML(list){
+  if (!list || !list.length) return '';
+  const head = '<tr><th>' + esc(t('Time')) + '</th><th>' + esc(t('Target')) + '</th><th>' +
+    esc(t('Actual')) + '</th><th>' + esc(t('Status')) + '</th></tr>';
+  const rows = list.map(m => {
+    const passed = m.passed !== false;
+    const tgt = Math.round(Number(m.target) || 0);
+    const has = m.actual != null;
+    let emoji = '⏳', cl = 'pend';
+    if (passed && has && tgt > 0){
+      const r = Number(m.actual) / tgt;
+      emoji = farmEmoji(r);
+      cl = farmCls(r);
+    } else if (passed){
+      emoji = '—';
+      cl = 'na';
+    }
+    return '<tr class="' + cl + '"><td>' + mmss(m.t) + '</td><td>' + tgt + '</td><td>' +
+      (has ? esc(String(m.actual)) : '—') + '</td><td>' + emoji + '</td></tr>';
+  }).join('');
+  return '<table class="msTable"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
+}
+function farmGraphSVG(s, c, win){
+  const gt = Math.max(c.gt, 1);
+  const pts = ((s.gold_series && s.gold_series.pts) || [])
+    .map(p => [Number(p[0]) || 0, Number(p[3]) || 0])
+    .filter(p => p[0] <= gt + 2)
+    .sort((a, b) => a[0] - b[0]);
+  if (!pts.length && c.cs > 0) pts.push([Math.max(gt - 15, 0), c.cs]);
+  if (pts.length && gt - pts[pts.length - 1][0] > 20) pts.push([gt, c.cs]);
+  if (pts.length < 2) return '';
+  const five = win === '5';
+  const x1 = five ? (gt <= 300 ? Math.max(gt, 60) : gt) : Math.max(gt, 60);
+  const x0 = five ? Math.max(0, x1 - 300) : 0;
+  const inWin = pts.filter(p => p[0] >= x0 - 15);
+  if (inWin.length < 2) return '';
+  const rate = t0 => t0 / 60;
+  const avg = Number(c.f.avg10) || 0;
+  const showAvg = avg > 0 && Number(c.f.avg10_games) >= 1;
+  let yMax = Math.max(4, c.target * x1 / 60 * 1.12, showAvg ? avg * x1 / 60 * 1.12 : 0);
+  inWin.forEach(p => { yMax = Math.max(yMax, p[1] * 1.08); });
+  yMax = Math.ceil(yMax / 5) * 5;
+  const X = t0 => 5 + ((Math.max(x0, Math.min(x1, t0)) - x0) / Math.max(x1 - x0, 1)) * 310;
+  const Y = v => 100 - Math.max(0, Math.min(1, v / yMax)) * 90;
+  const ly = (r, t0) => Y(r * rate(t0));
+  let out = '<defs><linearGradient id="fgFillGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" style="stop-color:var(--fc);stop-opacity:.30"/>' +
+    '<stop offset="1" style="stop-color:var(--fc);stop-opacity:0"/></linearGradient></defs>';
+  for (const frac of [0.25, 0.5, 0.75]){
+    const gy = Y(yMax * frac).toFixed(1);
+    out += '<line class="fgGrid" x1="5" y1="' + gy + '" x2="315" y2="' + gy + '"/>';
+  }
+  out += '<line class="fgAxis" x1="5" y1="100" x2="315" y2="100"/>';
+  out += '<line class="fgTarget" x1="' + X(x0).toFixed(1) + '" y1="' + ly(c.target, x0).toFixed(1) +
+    '" x2="' + X(x1).toFixed(1) + '" y2="' + ly(c.target, x1).toFixed(1) + '"/>';
+  if (showAvg){
+    out += '<line class="fgAvg" x1="' + X(x0).toFixed(1) + '" y1="' + ly(avg, x0).toFixed(1) +
+      '" x2="' + X(x1).toFixed(1) + '" y2="' + ly(avg, x1).toFixed(1) + '"/>';
+  }
+  const ap = inWin.map(p => [X(p[0]), Y(p[1])]);
+  const poly = ap.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  const area = X(inWin[0][0]).toFixed(1) + ',100 ' + poly + ' ' +
+    X(inWin[inWin.length - 1][0]).toFixed(1) + ',100';
+  out += '<polygon class="fgArea" points="' + area + '" style="fill:url(#fgFillGrad)"/>';
+  out += '<polyline class="fgActual" points="' + poly + '"/>';
+  const last = ap[ap.length - 1];
+  out += '<circle class="fgDot" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.4"/>';
+  out += '<text class="fgTxt" x="5" y="9">' + yMax + '</text>';
+  out += '<text class="fgTxt" x="' + X(x0).toFixed(1) + '" y="114" text-anchor="start">' +
+    esc(mmss(Math.round(x0))) + '</text>';
+  out += '<text class="fgTxt" x="' + X(x1).toFixed(1) + '" y="114" text-anchor="end">' +
+    esc(mmss(Math.round(x1))) + '</text>';
+  return out;
+}
+function paintFarmSheet(){
+  const s = lastState;
+  const c = farmCalc(s);
+  if (!farmOpen || !c) return;
+  farmPaintAt = Date.now();
+  const card = $('farmSheetCard');
+  const cl = farmCls(c.ratio);
+  card.classList.remove('fc-g', 'fc-y', 'fc-o', 'fc-r');
+  card.classList.add(cl);
+  const g = farmGroupOfState(s);
+  $('fsRole').textContent = farmGroupLabel(g, s);
+  $('fsPct').textContent = c.pct + '%';
+  $('fsCsm').textContent = c.csm.toFixed(1) + ' / ' + c.target.toFixed(1) + ' ' + t('CS/min');
+  $('fsFill').style.width = Math.max(0, Math.min(100, c.pct)) + '%';
+
+  const ahead = c.diff > 0;
+  const cu = [
+    [t('Current'), c.csm.toFixed(1) + ' ' + t('CS/min'), ''],
+    [t('Target'), c.target.toFixed(1) + ' ' + t('CS/min'), ''],
+    [ahead ? t('Ahead') : t('Behind'), Math.abs(c.diff) + ' ' + t('CS'), ahead ? 'pos' : 'neg'],
+    [t('Next Goal'), c.next.goal + ' @ ' + mmss(c.next.t), 'hl'],
+    [t('Remaining'), c.remaining + ' ' + t('CS'), 'hl'],
+    [t('Required Pace'), c.req.toFixed(1) + ' ' + t('CS/min'), 'hl']
+  ];
+  let body = '<div class="stSec"><div class="stH">' + esc(t('Catch-up calculator')) + '</div>' +
+    '<div class="cuGrid">' + cu.map(([k, v, kls]) =>
+      '<div class="cuCell ' + kls + '"><b>' + esc(v) + '</b><span>' + esc(k) + '</span></div>').join('') + '</div>';
+  let eta;
+  if (c.remaining <= 0){
+    eta = '<b>' + esc(t('Next goal reached — keep going!')) + '</b>';
+  } else if (!c.arrival){
+    eta = '—';
+  } else {
+    const sched = c.next.t;
+    const delta = c.arrival - sched;
+    const dtxt = Math.abs(delta) < 30 ? '<b>' + esc(t('on time')) + '</b>'
+      : delta > 0 ? '<span class="late">' + esc(t('{0} late', mmss(delta))) + '</span>'
+      : '<span class="early">' + esc(t('{0} early', mmss(-delta))) + '</span>';
+    eta = '<b>' + esc(t('Scheduled') + ': ' + mmss(sched)) + '</b> · <b>' +
+      esc(t('Projected arrival') + ': ' + mmss(c.arrival)) + '</b> — ' + dtxt + ' ' +
+      esc(t('at your current pace'));
+  }
+  body += '<div class="cuEta">' + eta + '</div></div>';
+
+  const svg = farmGraphSVG(s, c, farmWin);
+  const hasAvg = Number(c.f.avg10) > 0 && Number(c.f.avg10_games) >= 1;
+  body += '<div class="stSec"><div class="stH">' + esc(t('Farm graph')) + '</div>' +
+    '<div class="fgSeg"><button type="button" data-win="5"' + (farmWin === '5' ? ' class="on"' : '') + '>' +
+    esc(t('Last 5 min')) + '</button><button type="button" data-win="all"' +
+    (farmWin === 'all' ? ' class="on"' : '') + '>' + esc(t('Full match')) + '</button></div>' +
+    '<div class="fgWrap">' + (svg
+      ? '<svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true">' + svg + '</svg>'
+      : '<div class="fgNote">' + esc(t('Not enough data yet')) + '</div>') + '</div>' +
+    '<div class="fgLeg"><span><i></i>' + esc(t('Actual farm')) + '</span>' +
+    '<span><i class="tgt"></i>' + esc(t('Target line')) + '</span>' +
+    (hasAvg ? '<span><i class="avg"></i>' + esc(t('Avg last 10')) + '</span>' : '') +
+    '</div></div>';
+
+  body += '<div class="stSec"><div class="stH">' + esc(t('Milestones')) + '</div>' +
+    '<div class="msWrap">' + msTableHTML(c.f.milestones || []) + '</div></div>';
+
+  const cur = farmCfg && farmCfg.targets ? Number(farmCfg.targets[g]) : c.target;
+  const def = (farmCfg && farmCfg.defaults && farmCfg.defaults[g] != null)
+    ? Number(farmCfg.defaults[g]) : FARM_DEFS[g];
+  const sug = farmCfg && farmCfg.suggested ? farmCfg.suggested[g] : null;
+  const st = (farmCfg && farmCfg.stats && farmCfg.stats[g]) || null;
+  let meta = '';
+  if (st && st.games){
+    meta = t('Last 10 avg {0} CS/min · {1}% hit target',
+      st.recent_avg != null ? Number(st.recent_avg).toFixed(1) : '—',
+      st.hit_pct != null ? st.hit_pct : 0) + ' · ' + t('{0} games', st.games);
+    if (sug == null && st.games < 3) meta += ' · ' + t('Need 3 finished games to suggest');
+  } else if (farmCfg){
+    meta = t('No finished games for this role yet');
+  }
+  body += '<div class="stSec"><div class="stH">' + esc(t('Personal target')) + '</div><div class="tgtBox">' +
+    '<div class="tgtTop"><span class="tgtName">' + esc(farmGroupLabel(g, s)) + '</span>' +
+    '<span class="tgtStepper"><button type="button" class="tgtBtn" data-tstep="-1" aria-label="minus">−</button>' +
+    '<b class="tgtNum" id="tgtVal">' + cur.toFixed(1) + '</b>' +
+    '<button type="button" class="tgtBtn" data-tstep="1" aria-label="plus">+</button>' +
+    '<small>' + esc(t('CS/min')) + '</small></span></div>' +
+    '<div class="tgtActs">' +
+    '<button type="button" class="tgtAct sug" data-tsug="1"' + (sug == null ? ' disabled' : '') + '>✨ ' +
+    esc(t('Suggest for me')) + (sug != null ? ' · ' + Number(sug).toFixed(1) : '') + '</button>' +
+    '<button type="button" class="tgtAct" data-treset="1">↺ ' + esc(t('Default')) + ' · ' +
+    def.toFixed(1) + '</button>' +
+    '</div>' +
+    '<div class="tgtHint' + (farmSavedMsg ? ' ok' : '') + '" id="tgtHint">' +
+    esc(farmSavedMsg || meta || t('Personal target')) + '</div>' +
+    '</div></div>';
+  setHTML($('farmBody'), body);
+}
+$('farmCard').addEventListener('click', openFarm);
+$('farmCard').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFarm(); }
+});
+$('farmClose').addEventListener('click', () => { sfx.click(); closeFarm(); });
+$('farmSheet').addEventListener('pointerdown', () => { farmPointer = true; }, true);
+window.addEventListener('pointerup', () => { farmPointer = false; }, true);
+window.addEventListener('pointercancel', () => { farmPointer = false; }, true);
+$('farmSheet').addEventListener('click', async e => {
+  if (e.target === $('farmSheet')){ closeFarm(); return; }
+  const win = e.target.closest('[data-win]');
+  if (win){ farmWin = win.dataset.win === 'all' ? 'all' : '5'; sfx.click(); paintFarmSheet(); return; }
+  const g = farmGroupOfState(lastState);
+  const step = e.target.closest('[data-tstep]');
+  if (step && lastState && lastState.farm){
+    const cur = farmCfg && farmCfg.targets ? Number(farmCfg.targets[g]) : Number(lastState.farm.target);
+    const next = Math.max(1, Math.min(15, Math.round((cur + Number(step.dataset.tstep || 0) * 0.5) * 2) / 2));
+    sfx.click();
+    if (next !== cur && await saveFarmTarget(g, next)){ paintFarmSheet(); tick(); }
+    return;
+  }
+  const sug = e.target.closest('[data-tsug]');
+  if (sug && farmCfg && lastState && lastState.farm){
+    if (!farmCfg.suggested || farmCfg.suggested[g] == null) return;
+    sfx.click();
+    if (await saveFarmTarget(g, Number(farmCfg.suggested[g]))){ paintFarmSheet(); tick(); }
+    return;
+  }
+  const rst = e.target.closest('[data-treset]');
+  if (rst && lastState && lastState.farm){
+    sfx.click();
+    if (await saveFarmTarget(g, null)){ paintFarmSheet(); tick(); }
+    return;
+  }
+});
+
 /* ------------------------------------------------------------------ render */
 function render(s){
   const dot = $('dot');
@@ -4419,6 +5227,8 @@ function render(s){
 
   renderFight(s);
   renderGold(s);
+  paintFarmCard(s);
+  if (farmOpen && !farmPointer && Date.now() - farmPaintAt > 1500) paintFarmSheet();
 
   const tipsNode = $('tips');
   const na = s.next_action && s.next_action.text ? s.next_action : null;
@@ -4742,7 +5552,7 @@ const THEMES = [
 const WIDGETS = [
   ['champCard', 'Champion & lane'], ['killCard', 'Kills & objectives'], ['gearCard', 'Items & stats'],
   ['fightCard', 'Teamfight readiness'], ['goldCard', 'Gold lead*'], ['timerCard', 'Enemy cooldowns'],
-  ['tipsCard', 'What to do']
+  ['farmCard', 'Farm target'], ['tipsCard', 'What to do']
 ];
 let theme = 'hextech', fxOn = true, zenOn = false, hiddenWidgets = [];
 try { theme = localStorage.getItem('riftTheme') || 'hextech'; } catch (e) {}
@@ -4814,6 +5624,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (!$('farmSheet').classList.contains('hide')){ closeFarm(); return; }
   if (!$('lookSheet').classList.contains('hide')){ $('lookSheet').classList.add('hide'); return; }
   if (!$('statsSheet').classList.contains('hide')){ closeStats(); return; }
   if (!finish.classList.contains('hide')){ finClosed = finKey; hideFinish(); return; }
@@ -4965,7 +5776,159 @@ function statsSummary(ms){
     newerN: newer.length, olderN: older.length, trend: ms.slice(-10)
   };
 }
-function statsDetailHTML(m){
+function statsTargetsHTML(){
+  if (!farmCfg || !farmCfg.targets) return '';
+  let h = '<div class="stSec" id="stTargets"><div class="stH">' + esc(t('Farm targets')) + '</div><div class="stTgts">';
+  FARM_GROUPS.forEach(([g, key]) => {
+    const val = Number(farmCfg.targets[g]);
+    const def = farmCfg.defaults && farmCfg.defaults[g] != null ? Number(farmCfg.defaults[g]) : FARM_DEFS[g];
+    const sug = farmCfg.suggested ? farmCfg.suggested[g] : null;
+    const st = (farmCfg.stats && farmCfg.stats[g]) || null;
+    let meta;
+    if (st && st.games){
+      meta = t('Last 10 avg {0} CS/min · {1}% hit target',
+        st.recent_avg != null ? Number(st.recent_avg).toFixed(1) : '—',
+        st.hit_pct != null ? st.hit_pct : 0) + ' · ' + t('{0} games', st.games);
+    } else meta = t('No finished games for this role yet');
+    h += '<div class="stTgt" data-group="' + g + '">' +
+      '<div class="stTgtTop"><b>' + esc(t(key)) + '</b>' +
+      '<span class="tgtStepper sm">' +
+      '<button type="button" class="tgtBtn" data-tstep="-1" data-group="' + g + '" aria-label="minus">−</button>' +
+      '<b class="tgtNum">' + (isFinite(val) ? val.toFixed(1) : '—') + '</b>' +
+      '<button type="button" class="tgtBtn" data-tstep="1" data-group="' + g + '" aria-label="plus">+</button>' +
+      '</span></div>' +
+      '<small class="stTgtMeta">' + esc(meta) + '</small>' +
+      '<div class="stTgtActs">' +
+      '<button type="button" class="tgtAct sm sug" data-tsug="' + g + '"' + (sug == null ? ' disabled' : '') + '>✨ ' +
+      esc(t('Suggest for me')) + (sug != null ? ' · ' + Number(sug).toFixed(1) : '') + '</button>' +
+      (Math.abs(val - def) > 0.01
+        ? '<button type="button" class="tgtAct sm" data-treset="' + g + '">↺ ' + esc(t('Default')) + ' · ' + def.toFixed(1) + '</button>'
+        : '') +
+      '</div></div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+function repaintStatsKeepScroll(){
+  const body = $('statsBody');
+  const st = body ? body.scrollTop : 0;
+  paintStats();
+  if (body) body.scrollTop = st;
+}
+function farmGroupOf(m){
+  if (m && m.farm_group) return m.farm_group;
+  if (String((m && m.mode) || '').toUpperCase() === 'ARAM') return 'aram';
+  const pos = String((m && m.position) || '').toUpperCase();
+  if (pos === 'JUNGLE') return 'jungle';
+  if (pos === 'UTILITY' || pos === 'SUPPORT') return 'support';
+  return 'lane';
+}
+function farmTargetOf(m, g){
+  const v = Number(m && m.farm_target);
+  if (v > 0) return v;
+  if (farmCfg && farmCfg.defaults && Number(farmCfg.defaults[g]) > 0) return Number(farmCfg.defaults[g]);
+  return FARM_DEFS[g] || 8.0;
+}
+function farmCsmOf(m){
+  const mins = Math.max((Number(m && m.duration) || 0) / 60, 1);
+  const v = Number(m && m.cs_per_min);
+  if (v > 0) return v;
+  return (Number(m && m.cs) || 0) / mins;
+}
+function farmMilestonesOfRecord(m, target){
+  const stored = Array.isArray(m.farm_milestones)
+    ? m.farm_milestones.filter(x => x && x.t && x.actual != null) : [];
+  if (stored.length){
+    return stored.map(x => ({t: Number(x.t) || 0, target: Math.round(Number(x.target) || 0),
+      actual: Number(x.actual), passed: true}));
+  }
+  const ser = (m.series || []).filter(p => p && p.length >= 4 && p[3] != null);
+  const dur = Number(m.duration) || 0;
+  if (ser.length < 2 || dur <= 0) return [];
+  const out = [];
+  for (let sec = 300; sec <= Math.min(dur, 3600); sec += 300){
+    const hit = ser.find(p => (Number(p[0]) || 0) >= sec);
+    if (!hit) break;
+    const tt = Number(hit[0]) || 0;
+    if (tt > sec + 90) continue;
+    out.push({t: sec, target: Math.round(target * sec / 60), actual: Number(hit[3]) || 0, passed: true});
+  }
+  return out;
+}
+function farmReportHTML(m, all, idx){
+  const g = farmGroupOf(m);
+  const target = farmTargetOf(m, g);
+  const dur = Number(m.duration) || 0;
+  const mins = Math.max(dur / 60, 1);
+  const csm = farmCsmOf(m);
+  const ratio = target > 0 ? csm / target : 0;
+  const pct = Math.round(ratio * 100);
+  const cl = farmCls(ratio);
+  const emoji = farmEmoji(ratio);
+  const ms = farmMilestonesOfRecord(m, target);
+  let best = null, weak = null;
+  ms.forEach(x => {
+    if (x.actual == null || !(x.target > 0)) return;
+    const r = x.actual / x.target;
+    const item = {t: x.t, actual: x.actual, target: x.target, r};
+    if (!best || r > best.r) best = item;
+    if (!weak || r < weak.r) weak = item;
+  });
+  const list = Array.isArray(all) ? all : [];
+  const cut = idx == null ? list.length : idx;
+  const prior = [];
+  let otherBest = null;
+  list.forEach((o, i) => {
+    if (!o || farmGroupOf(o) !== g) return;
+    if ((Number(o.duration) || 0) < 300) return;
+    const c2 = farmCsmOf(o);
+    if (!(c2 > 0)) return;
+    if (i < cut) prior.push(c2);
+    if (i !== idx && (otherBest == null || c2 > otherBest)) otherBest = c2;
+  });
+  const lastP = prior.slice(-10);
+  const avgPrev = lastP.length ? lastP.reduce((a, b) => a + b, 0) / lastP.length : null;
+  const isRecord = csm > 0 && (otherBest == null || csm > otherBest + 1e-9);
+  const bestAll = isRecord ? csm : Math.max(csm, otherBest || 0);
+  const behindCs = Math.max(0, Math.round(target * mins) - (Number(m.cs) || 0));
+  let rec;
+  if (!ms.length) rec = t('No milestone data saved for this game.');
+  else if (pct < 100){
+    if (weak && weak.r < 0.75)
+      rec = t('Your farm dipped around {0} ({1}% of the target). Watch that stage next game.',
+        mmss(weak.t), Math.round(weak.r * 100));
+    else if (behindCs > 0)
+      rec = t('You are {0} CS short of your target — clear the side waves before you roam.', behindCs);
+    else rec = t('You missed the target by a small margin — keep your farm pace through the mid game.');
+  } else if (avgPrev != null && csm >= avgPrev + 0.05){
+    rec = t('Target hit and above your last-10 average — try raising your target by 0.5.');
+  } else if (best){
+    rec = t('Target hit! You were strongest around {0} ({1}%) — keep that pace going.',
+      mmss(best.t), Math.round(best.r * 100));
+  } else rec = t('Target hit — keep it up.');
+  const cell = (v, label, small) => '<div class="stRec"><b>' + esc(v) + '</b><span>' + esc(t(label)) +
+    '</span>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</div>';
+  const cmp = avgPrev == null ? null : csm - avgPrev;
+  return '<div class="stSec stFarmRep ' + cl + '"><div class="stH">' + esc(t('Farm report')) + '</div>' +
+    '<div class="frTop"><div class="frBig"><b>' + pct + '%</b><span>' + esc(t('Target hit')) + '</span></div>' +
+    '<div class="frMeta"><b>' + emoji + ' ' + esc(t('Target used')) + ': ' + target.toFixed(1) + ' ' +
+    esc(t('CS/min')) + '</b><small>' +
+    esc((Number(m.cs) || 0) + ' ' + t('CS') + ' · ' + csm.toFixed(1) + ' ' + t('CS/min') + ' · ' + farmGroupLabel(g, null)) +
+    '</small></div></div>' +
+    '<div class="stRecs frCells">' +
+    cell(best ? mmss(best.t) + ' · ' + Math.round(best.r * 100) + '%' : '—', 'Best stage',
+      best ? best.actual + '/' + best.target + ' ' + t('CS') : '') +
+    cell(weak ? mmss(weak.t) + ' · ' + Math.round(weak.r * 100) + '%' : '—', 'Weakest stage',
+      weak ? weak.actual + '/' + weak.target + ' ' + t('CS') : '') +
+    cell(cmp == null ? '—' : (cmp >= 0 ? '+' : '') + cmp.toFixed(1) + ' ' + t('CS/min'), 'vs last 10',
+      avgPrev == null ? t('No past games for this role yet') : t('Last 10 avg {0} CS/min', avgPrev.toFixed(1))) +
+    cell(bestAll > 0 ? bestAll.toFixed(1) + ' ' + t('CS/min') : '—', 'Personal record',
+      isRecord ? t('New personal best!') : (bestAll > 0 ? t('Best: {0} CS/min', bestAll.toFixed(1)) : '')) +
+    '</div>' +
+    (ms.length ? '<div class="msWrap">' + msTableHTML(ms) + '</div>' : '') +
+    '<div class="frTip"><b>' + esc(t('Recommendation')) + '</b>' + esc(rec) + '</div></div>';
+}
+function statsDetailHTML(m, all, idx){
   const rk = stResLit(m.result)[1];
   const sc = Math.round(Number(m.score) || 0);
   const parts = m.parts || {};
@@ -5010,6 +5973,7 @@ function statsDetailHTML(m){
   }
   h += '<div class="stSec"><div class="stH">' + esc(t('Farming and gold')) + '</div>' +
     (charts || '<div class="stNote">' + esc(t('Not enough data for this game')) + '</div>') + '</div>';
+  h += farmReportHTML(m, all, idx);
   const items = (m.items || []).filter(Boolean);
   h += '<div class="stSec"><div class="stH">' + esc(t('Items')) + '</div><div class="stNote">' +
     esc(items.length ? items.join(' · ') : t('none')) + '</div></div>';
@@ -5024,14 +5988,14 @@ function paintStats(){
     return;
   }
   if (statsDetail != null && ms[statsDetail]){
-    body.innerHTML = statsDetailHTML(ms[statsDetail]);
+    body.innerHTML = statsDetailHTML(ms[statsDetail], ms, statsDetail);
     return;
   }
   statsDetail = null;
   if (!ms.length){
     body.innerHTML = '<div class="stEmpty"><b>' + esc(t('No games saved yet')) + '</b><p>' +
       esc(t('Finish a game while Rift Live is running and it lands here — score, farm, gold and records.')) +
-      '</p></div>';
+      '</p></div>' + statsTargetsHTML();
     return;
   }
   const sm = statsSummary(ms);
@@ -5039,6 +6003,7 @@ function paintStats(){
   const tile = (v, k) => '<div class="stTile"><b>' + esc(String(v)) + '</b><span>' + esc(t(k)) + '</span></div>';
   let h = '<div class="stTiles">' + tile(sm.n, 'Games') + tile(winPct + '%', 'Win rate') +
     tile(Math.round(sm.avgScore), 'Avg score') + tile(sm.bestScore, 'Best score') + '</div>';
+  h += statsTargetsHTML();
   h += '<div class="stSec"><div class="stH">' + esc(t('Performance trend')) + '</div><div class="stBars">' +
     sm.trend.map(m => {
       const sc = Math.round(Number(m.score) || 0);
@@ -5114,6 +6079,7 @@ function openStats(){
   sfx.click();
   $('statsBody').focus({preventScroll: true});
   loadStats();
+  loadTargets().then(ok => { if (ok && statsOpen) repaintStatsKeepScroll(); });
 }
 function closeStats(){
   statsOpen = false;
@@ -5133,6 +6099,32 @@ $('statsBody').addEventListener('click', async e => {
     $('statsBody').scrollTop = 0;
     return;
   }
+  const gStep = e.target.closest('[data-tstep]');
+  if (gStep && gStep.dataset.group && farmCfg){
+    const g = gStep.dataset.group;
+    const cur = Number(farmCfg.targets[g]) || FARM_DEFS[g];
+    const next = Math.max(1, Math.min(15,
+      Math.round((cur + Number(gStep.dataset.tstep || 0) * 0.5) * 2) / 2));
+    sfx.click();
+    if (next !== cur && await saveFarmTarget(g, next)) repaintStatsKeepScroll();
+    return;
+  }
+  const gSug = e.target.closest('[data-tsug]');
+  if (gSug && gSug.dataset.tsug && farmCfg){
+    const g = gSug.dataset.tsug;
+    const sug = farmCfg.suggested ? farmCfg.suggested[g] : null;
+    if (sug != null){
+      sfx.click();
+      if (await saveFarmTarget(g, Number(sug))) repaintStatsKeepScroll();
+    }
+    return;
+  }
+  const gRst = e.target.closest('[data-treset]');
+  if (gRst && gRst.dataset.treset){
+    sfx.click();
+    if (await saveFarmTarget(gRst.dataset.treset, null)) repaintStatsKeepScroll();
+    return;
+  }
   const row = e.target.closest('button[data-match]');
   if (row){
     statsDetail = Number(row.dataset.match);
@@ -5150,6 +6142,8 @@ $('statsBody').addEventListener('click', async e => {
       try { await fetch('/history/clear', {cache: 'no-store'}); } catch (err) {}
       statsDetail = null;
       await loadStats();
+      await loadTargets();
+      if (statsOpen) paintStats();
       return;
     }
     clearArm = now + 4000;
@@ -5255,6 +6249,7 @@ applyFx();
 applyWidgets();
 paintLook();
 applyLangUI();
+loadTargets();
 tick();
 setInterval(tick, 1000);
 
