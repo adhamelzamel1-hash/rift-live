@@ -56,7 +56,7 @@ POSITIONS = {"TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"}
 RIOT_URL = "https://127.0.0.1:2999/liveclientdata/allgamedata"
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
-APP_VERSION = "0.9.1"
+APP_VERSION = "0.9.2"
 UPDATE_REPO = "adhamelzamel1-hash/rift-live"
 UPDATE_API = "https://api.github.com/repos/%s/releases/latest" % UPDATE_REPO
 UPDATE_CACHE_T = 6 * 3600
@@ -331,6 +331,8 @@ def fetch_raw():
                 _gank_reset()
                 _item_reset()
                 _farm_reset()
+                _lead_reset()
+                _coach_reset()
                 _mw_reset()
                 _gold_reset()
                 _threat_reset()
@@ -1261,6 +1263,9 @@ def build_state(raw):
     state["lane_near"] = _lane_near_watch(state, game_time)
     state["dragon_jg"] = _dragon_watch(state, game_time)
     state["farm_behind"] = _farm_watch(state, game_time)
+    state["farm_lead"] = _farm_lead_watch(state, game_time)
+    state["farm_better"] = _farm_better_watch(state, game_time)
+    state["death_dragon"] = _deaths_before_dragon(events, mine, game_time, aram)
     state["last_enemy_item"] = _item_watch(state, game_time)
     state["gold_series"] = {"step": GOLD_STEP, "pts": _gold_sample(state, game_time)}
     state["ward_remind"] = _vision_watch(state, game_time)
@@ -1391,6 +1396,130 @@ def _farm_watch(state, game_time, now=None):
                          "csm": round(csm, 1), "opponent": (opp or {}).get("champion", ""),
                          "time": round(game_time, 1)}
     return _FARM["last"]
+
+
+FARM_LEAD = 12          # CS ahead of the lane opponent that counts as winning the lane
+FARM_LEAD_OK = 6        # lead lost below this clears the call
+FARM_LEAD_CD = 120      # seconds between repeats while still ahead
+_LEAD = {"seq": 0, "last": None, "at": 0.0, "on": False}
+
+
+def _lead_reset():
+    """A new game starts with no lead streak."""
+    _LEAD.update({"last": None, "at": 0.0, "on": False})
+
+
+def _farm_lead_watch(state, game_time, now=None):
+    """Praise a real CS lead over the lane opponent (hysteresis + cooldown)."""
+    if (state.get("status") != "in_game" or state.get("result")
+            or state.get("aram")):
+        return _LEAD["last"]
+    me = state.get("me") or {}
+    if me.get("dead") or game_time < FARM_START:
+        return _LEAD["last"]
+    if (state.get("lane") or "").upper() == "UTILITY":
+        return _LEAD["last"]
+    now = time.time() if now is None else now
+    csm = me.get("cs", 0) / max(game_time / 60.0, 0.5)
+    diff = state.get("diff")
+    opp = state.get("opponent")
+    lead = max(0, diff["cs"]) if (diff and opp) else 0
+    if _LEAD["on"] and lead <= FARM_LEAD_OK:
+        _LEAD["on"] = False
+    elif not _LEAD["on"] and diff and opp and lead >= FARM_LEAD:
+        _LEAD["on"] = True
+    if not _LEAD["on"]:
+        return _LEAD["last"]
+    if now - _LEAD["at"] >= FARM_LEAD_CD:
+        _LEAD["seq"] += 1
+        _LEAD["at"] = now
+        _LEAD["last"] = {"id": _LEAD["seq"], "lead": int(lead),
+                         "csm": round(csm, 1),
+                         "opponent": (opp or {}).get("champion", ""),
+                         "time": round(game_time, 1)}
+    return _LEAD["last"]
+
+
+FARM_CMP_START = 300    # compare pace once five minutes are on the clock
+FARM_CMP_GAMES = 5      # "last five games"
+FARM_CMP_GAIN = 0.5     # CS/min above that average to call it an improvement
+FARM_CMP_EVERY = 10     # seconds between history reads
+_COACH = {"seq": 0, "better": None, "better_done": False, "checked_t": -1e9}
+
+
+def _coach_reset():
+    _COACH.update({"better": None, "better_done": False, "checked_t": -1e9})
+
+
+def _farm_better_watch(state, game_time):
+    """Call out live farm pace when it beats the average of the last five games."""
+    if _COACH["better_done"]:
+        return _COACH["better"]
+    if (state.get("status") != "in_game" or state.get("result")
+            or state.get("aram")):
+        return _COACH["better"]
+    me = state.get("me") or {}
+    if me.get("dead") or game_time < FARM_CMP_START:
+        return _COACH["better"]
+    if (state.get("lane") or "").upper() == "UTILITY":
+        return _COACH["better"]
+    if game_time - _COACH["checked_t"] < FARM_CMP_EVERY:
+        return _COACH["better"]
+    _COACH["checked_t"] = game_time
+    matches = load_history().get("matches") or []
+    prior = [m for m in matches
+             if m.get("mode") != "ARAM" and _n(m.get("duration")) >= FARM_CMP_START
+             and _n(m.get("cs_per_min")) > 0][-FARM_CMP_GAMES:]
+    if len(prior) < FARM_CMP_GAMES:
+        return _COACH["better"]
+    avg = sum(_n(m.get("cs_per_min")) for m in prior) / float(FARM_CMP_GAMES)
+    csm = me.get("cs", 0) / max(game_time / 60.0, 0.5)
+    if csm - avg >= FARM_CMP_GAIN:
+        _COACH["seq"] += 1
+        _COACH["better"] = {"id": _COACH["seq"], "csm": round(csm, 1),
+                            "avg": round(avg, 1), "n": FARM_CMP_GAMES,
+                            "time": round(game_time, 1)}
+        _COACH["better_done"] = True
+    return _COACH["better"]
+
+
+DRAGON_FIRST = 300       # Rift dragon spawns at 5:00
+DRAGON_RESPAWN = 300
+ELDER_RESPAWN = 360
+DRAGON_DEATH_EARLY = 60  # a death this close before a spawn counts as "before dragon"
+
+
+def _deaths_before_dragon(events, mine, game_time, aram):
+    """Third death this game in the build-up to (or during) a dragon.
+
+    Spawn times follow from DragonKill events; a death counts when it lands
+    within DRAGON_DEATH_EARLY before a spawn or while the dragon is up.
+    """
+    if aram:
+        return None
+    kills = sorted(_n(e.get("EventTime")) for e in events
+                   if e.get("EventName") == "DragonKill")
+    windows = []
+    spawn = float(DRAGON_FIRST)
+    for k in kills:
+        if k >= spawn:
+            windows.append((spawn, k))
+            spawn = k + (ELDER_RESPAWN if len(windows) >= 4 else DRAGON_RESPAWN)
+    if game_time >= spawn - DRAGON_DEATH_EARLY:
+        windows.append((spawn, game_time))
+    hits = []
+    for e in events:
+        if e.get("EventName") != "ChampionKill" or not mine(e.get("VictimName")):
+            continue
+        t = _n(e.get("EventTime"))
+        if any(a - DRAGON_DEATH_EARLY <= t <= b for a, b in windows):
+            hits.append(e)
+    if len(hits) < 3:
+        return None
+    hits.sort(key=lambda e: _n(e.get("EventID")))
+    third = hits[2]
+    return {"id": third.get("EventID"), "count": len(hits),
+            "time": round(_n(third.get("EventTime")), 1)}
 
 
 # ------------------------------------------------- live extras (0.8.0)

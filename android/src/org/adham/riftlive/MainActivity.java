@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady;
     private String wantLang = "en";
     private int uttSeq;
+    private float ttsVol = 1.0f;
     private final ArrayDeque<String> pendingLines = new ArrayDeque<>();
 
     @Override
@@ -199,7 +200,9 @@ public class MainActivity extends Activity {
     private void speakNow(String text) {
         if (tts == null) return;
         // FLUSH: a new line replaces whatever the engine is saying right now
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rift" + (++uttSeq));
+        Bundle params = new Bundle();
+        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, ttsVol);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "rift" + (++uttSeq));
     }
 
     private void stopSpeech() {
@@ -234,6 +237,12 @@ public class MainActivity extends Activity {
                 wantLang = "ar".equals(code) ? "ar" : "en";
                 if (ttsReady) applyLang();
             });
+        }
+
+        @JavascriptInterface
+        public void vol(double v) {
+            final float f = (float) Math.max(0.0, Math.min(1.0, v));
+            runOnUiThread(() -> ttsVol = f);
         }
 
         @JavascriptInterface

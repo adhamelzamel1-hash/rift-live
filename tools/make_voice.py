@@ -34,7 +34,23 @@ def delivery(fname, lang):
     return "%+d%%" % rate, "%+dHz" % pitch
 ITEM_MIN_COST = 1000
 COUNTS = {2: {"en": "Two", "ar": "اتنين"}, 3: {"en": "Three", "ar": "تلاتة"},
-          4: {"en": "Four", "ar": "أربعة"}, 5: {"en": "Five", "ar": "خمسة"}}
+          4: {"en": "Four", "ar": "أربعة"}, 5: {"en": "Five", "ar": "خمسة"},
+          # gold amounts spoken by the "you have {n} gold" line (5% buckets)
+          1000: {"en": "One thousand", "ar": "ألف"},
+          1500: {"en": "One thousand five hundred", "ar": "ألف وخمسمية"},
+          2000: {"en": "Two thousand", "ar": "ألفين"},
+          2500: {"en": "Two thousand five hundred", "ar": "ألفين وخمسمية"},
+          3000: {"en": "Three thousand", "ar": "تلات آلاف"},
+          3500: {"en": "Three thousand five hundred", "ar": "تلات آلاف وخمسمية"},
+          4000: {"en": "Four thousand", "ar": "أربع آلاف"},
+          4500: {"en": "Four thousand five hundred", "ar": "أربع آلاف وخمسمية"},
+          5000: {"en": "Five thousand", "ar": "خمس آلاف"},
+          6000: {"en": "Six thousand", "ar": "ست آلاف"},
+          7000: {"en": "Seven thousand", "ar": "سبع آلاف"},
+          8000: {"en": "Eight thousand", "ar": "تمن آلاف"},
+          9000: {"en": "Nine thousand", "ar": "تسع آلاف"},
+          10000: {"en": "Ten thousand", "ar": "عشر آلاف"},
+          12000: {"en": "Twelve thousand", "ar": "اتناشر ألف"}}
 PLACEHOLDER = re.compile(r"\{[a-z]+\}")
 FORCE = "--force" in sys.argv
 

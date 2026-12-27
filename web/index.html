@@ -1112,6 +1112,14 @@
     font-size:calc(11.5px*var(--tf));font-weight:700;min-height:44px}
   .lookBtn.on{color:var(--good);border-color:rgba(61,220,151,.45)}
   .lookBtn:active,.themeBtn:active,.wgBtn:active{transform:scale(.97)}
+  .sndRow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:calc(11px*var(--tf));
+    font-weight:700;color:var(--text)}
+  .sndRow>span{flex:0 0 auto;min-width:88px}
+  .sndRow input[type=range]{flex:1 1 auto;min-width:0;height:28px;margin:0;accent-color:var(--accent)}
+  .sndRow>b{flex:0 0 auto;min-width:38px;text-align:end;color:var(--dim);font-variant-numeric:tabular-nums}
+  .sndSub{margin-top:12px}
+  .sndCrit .lookBtn{grid-column:1/-1}
+  .wgBtn.dim{opacity:.45}
   .pcBtn.hide{display:none}
   .sheetX{width:34px;height:34px;border-radius:10px;background:var(--card2);border:1px solid var(--line);
     color:var(--text);font-size:15px;line-height:1;padding:0;font-family:inherit;flex:0 0 auto}
@@ -1658,6 +1666,20 @@
       <div class="themeOpts" id="themeOpts"></div>
     </div>
     <div class="lookSec">
+      <div class="label" data-t="Sound">Sound</div>
+      <div class="sndRow"><span data-t="Voice volume">Voice volume</span>
+        <input id="voiceVol" type="range" min="0" max="100" step="1" aria-label="Voice volume">
+        <b id="voiceVolVal">100%</b></div>
+      <div class="sndRow"><span data-t="Effects volume">Effects volume</span>
+        <input id="fxVol" type="range" min="0" max="100" step="1" aria-label="Effects volume">
+        <b id="fxVolVal">100%</b></div>
+      <div class="label sndSub" data-t="Announcements">Announcements</div>
+      <div class="widgetOpts" id="catOpts"></div>
+      <div class="lookBtns sndCrit">
+        <button class="lookBtn" id="critBtn" type="button">🚨 <span data-t="Critical alerts only">Critical alerts only</span></button>
+      </div>
+    </div>
+    <div class="lookSec">
       <div class="label" data-t="Widgets">Widgets</div>
       <div class="widgetOpts" id="widgetOpts"></div>
     </div>
@@ -1850,6 +1872,17 @@ const AR = {
   'Look & feel': 'الشكل والألوان',
   'Themes': 'الثيمات', 'Default': 'الافتراضي', 'Hextech Gold': 'هيكستك جولد',
   'Neon Purple': 'نيون بنفسجي', 'AMOLED Black': 'أسود أموليد',
+  'Sound': 'الصوت', 'Voice volume': 'صوت الكلام', 'Effects volume': 'صوت المؤثرات',
+  'Announcements': 'الإعلانات', 'Critical alerts only': 'تنبيهات مهمة بس',
+  'Fights & kills': 'القتل والخناقات', 'Danger alerts': 'تحذيرات الخطر',
+  'Objectives': 'الأوبجكتيف', 'Farm & gold': 'الفارم والفلوس',
+  'Vision & wards': 'الرؤية والورد', 'Match start & end': 'بداية ونهاية الماتش',
+  'FARM LEAD!': 'متقدم في الفارم!', '+{0} CS on {1}': '+{0} فارم على {1}',
+  '+{0} CS': '+{0} فارم',
+  'FARM IS UP!': 'الفارم أحسن من قبل!',
+  '{0} CS/min — your last {1} games averaged {2}': '{0} فارم/دقيقة — آخر {1} جيمات كانوا بمتوسط {2}',
+  'DEAD BEFORE DRAGON': 'موت قبل الدراجون',
+  'That is {0} deaths around Dragon this game': 'دي {0} مرات موت مع الدراجون في الماتش دي',
   'Widgets': 'الودجات',
   'Champion & lane': 'الشامبيون واللين', 'Kills & objectives': 'الكيلز والأهداف',
   'Items & stats': 'الآيتمز والإحصائيات',
@@ -1915,6 +1948,15 @@ function laneTag(lane){
 let actx = null;
 let soundOn = localStorage.getItem('riftSound') !== '0';
 const MASTER = 0.2;
+/* voice and game effects have their own volume (0-100), remembered per device */
+function readVol(key){
+  const raw = localStorage.getItem(key);
+  if (raw == null || raw === '') return 100;
+  const n = Number(raw);
+  return isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 100;
+}
+let voiceVol = readVol('riftVoiceVol');
+let fxVol = readVol('riftFxVol');
 
 function ensureAudio(){
   if (!actx){
@@ -1927,7 +1969,7 @@ function ensureAudio(){
 }
 
 function tone(freq, when, dur, type, gain){
-  if (!soundOn) return;
+  if (!soundOn || fxVol <= 0) return;
   const ctx = ensureAudio();
   if (!ctx) return;
   const t0 = ctx.currentTime + (when || 0);
@@ -1936,7 +1978,7 @@ function tone(freq, when, dur, type, gain){
   osc.type = type || 'triangle';
   osc.frequency.setValueAtTime(freq, t0);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER * (fxVol / 100), t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   osc.connect(g);
   g.connect(ctx.destination);
@@ -1945,7 +1987,7 @@ function tone(freq, when, dur, type, gain){
 }
 
 function sweep(f1, f2, when, dur, type, gain){
-  if (!soundOn) return;
+  if (!soundOn || fxVol <= 0) return;
   const ctx = ensureAudio();
   if (!ctx) return;
   const t0 = ctx.currentTime + (when || 0);
@@ -1955,7 +1997,7 @@ function sweep(f1, f2, when, dur, type, gain){
   osc.frequency.setValueAtTime(f1, t0);
   osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime((gain || 1) * MASTER * (fxVol / 100), t0 + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   osc.connect(g);
   g.connect(ctx.destination);
@@ -2038,16 +2080,24 @@ const TTS = window.RiftTTS || null;
 /* one shared player for every line: a new line swaps its src, so two clips
    can never talk over each other (Android WebView used to overlap separate
    players, and the native TTS queued lines instead of cutting the old one) */
-const voice = {el: null, seq: 0};
+const voice = {el: null, seq: 0, busy: false, prio: 0};
 function stopVoice(){
   voice.seq++;
+  voice.busy = false;
+  voice.prio = 0;
   const el = voice.el;
   if (el){
     try { el.onended = el.onerror = null; el.pause(); } catch (e) {}
   }
   if (TTS && TTS.stop) try { TTS.stop(); } catch (e) {}
 }
-function playVoice(clips){
+function applyVol(){
+  if (voice.el){
+    try { voice.el.volume = voiceVol / 100; } catch (e) {}
+  }
+  if (TTS && TTS.vol) try { TTS.vol(voiceVol / 100); } catch (e) {}
+}
+function playVoice(clips, prio){
   stopVoice();
   if (!clips || !clips.length) return false;
   const my = voice.seq;
@@ -2057,10 +2107,17 @@ function playVoice(clips){
     voice.el.preload = 'auto';
   }
   const el = voice.el;
+  voice.busy = true;
+  voice.prio = prio || 2;
+  applyVol();
   const step = () => {
     if (my !== voice.seq) return;
     el.onended = el.onerror = null;
-    if (!q.length) return;
+    if (!q.length){
+      voice.busy = false;
+      voice.prio = 0;
+      return;
+    }
     let moved = false;
     const go = () => {
       if (moved) return;
@@ -2079,16 +2136,70 @@ function playVoice(clips){
   step();
   return true;
 }
-function speak(en, ar, clips){
+/* announcement routing: each pool has a category and a priority
+   (3 = urgent warning, 2 = normal, 1 = banter). Critical-only keeps 3s, and
+   a calmer line never cuts a more urgent one that is still speaking. */
+const POOL_CAT = {
+  kill: 'fights', double: 'fights', triple: 'fights', quadra: 'fights', penta: 'fights',
+  firstBlood: 'fights', enemyDown: 'fights', shutdown: 'fights', ace: 'fights',
+  allyDown: 'fights', death: 'fights',
+  laneIncoming: 'danger', laneNear: 'danger', jgMissing: 'danger', missingOne: 'danger',
+  missingMany: 'danger', junglerUlt: 'danger', threatTop: 'danger', ultReady: 'danger',
+  deathBeforeDragon: 'danger',
+  dragon90: 'objectives', dragon60: 'objectives', dragon30: 'objectives',
+  baron90: 'objectives', baron60: 'objectives', baron30: 'objectives',
+  dragonJg: 'objectives', dragonOurs: 'objectives', dragonSoul: 'objectives',
+  dragonThem: 'objectives', baronOurs: 'objectives', baronThem: 'objectives',
+  turretDown: 'objectives', turretLost: 'objectives',
+  farmBehind: 'farm', farmLead: 'farm', farmBetter: 'farm', goldBuy: 'farm',
+  wardSoon: 'vision',
+  itemDone: 'items',
+  gameStart: 'match', winEnd: 'match', loseEnd: 'match'
+};
+const POOL_PRIO = {
+  laneIncoming: 3, laneNear: 3, jgMissing: 3, missingOne: 3, missingMany: 3,
+  junglerUlt: 3, dragon30: 3, baron30: 3, dragonJg: 3,
+  kill: 1, double: 1, triple: 1, quadra: 1, penta: 1, enemyDown: 1, shutdown: 1,
+  allyDown: 1, farmLead: 1, farmBetter: 1, gameStart: 1
+};
+const CATS = [
+  ['fights', 'Fights & kills'], ['danger', 'Danger alerts'],
+  ['objectives', 'Objectives'], ['farm', 'Farm & gold'],
+  ['vision', 'Vision & wards'], ['items', 'Items'],
+  ['match', 'Match start & end']
+];
+let voiceCats = {};
+try { voiceCats = JSON.parse(localStorage.getItem('riftVoiceCats') || '{}') || {}; } catch (e) { voiceCats = {}; }
+let criticalOnly = localStorage.getItem('riftVoiceCrit') === '1';
+function poolPrio(pool){ return POOL_PRIO[pool] || 2; }
+function catOn(pool){
+  if (voiceCats[POOL_CAT[pool] || 'fights'] === false) return false;
+  if (criticalOnly && poolPrio(pool) < 3) return false;
+  return true;
+}
+const announceOn = catOn;
+function speak(en, ar, clips, prio, pool){
   if (!soundOn) return;
-  if (clips && clips.length && playVoice(clips)) return;
+  const pr = prio || 2;
+  if (pool && !catOn(pool)) return;
+  if (voice.busy && voice.prio > pr) return;
   stopVoice();
+  if (clips && clips.length && playVoice(clips, pr)) return;
   if (!TTS || !TTS.speak) return;
   const line = isAr() ? ar : en;
-  if (line) try { TTS.speak(line); } catch (e) {}
+  if (!line) return;
+  applyVol();
+  try { TTS.speak(line); } catch (e) { return; }
+  // native speech reports no end event, so keep the floor busy for a while
+  voice.busy = true;
+  voice.prio = pr;
+  const my = voice.seq;
+  const ms = Math.max(1200, Math.min(9000, line.length * 65));
+  setTimeout(() => { if (my === voice.seq){ voice.busy = false; voice.prio = 0; } }, ms);
 }
 function ttsLang(){
   if (TTS && TTS.lang) try { TTS.lang(lang); } catch (e) {}
+  if (TTS && TTS.vol) try { TTS.vol(voiceVol / 100); } catch (e) {}
 }
 sndBtn.addEventListener('click', () => {
   soundOn = !soundOn;
@@ -2148,9 +2259,12 @@ function announceObj(slot, data){
         if (prev > mark && secs <= mark && !w.done.has(mark)){
           w.done.add(mark);
           if (prep && mark >= 30){
-            const line = sayLine(slot + mark);
-            const big = slot === 'baron' ? t('BARON IN {0}s', mark) : t('DRAGON IN {0}s', mark);
-            showParty('warn', slot === 'baron' ? '👑' : '🐉', big, line, 3200);
+            const pool = slot + mark;
+            if (announceOn(pool)){
+              const line = sayLine(pool);
+              const big = slot === 'baron' ? t('BARON IN {0}s', mark) : t('DRAGON IN {0}s', mark);
+              showParty('warn', slot === 'baron' ? '👑' : '🐉', big, line, 3200);
+            }
             if (mark === 90) sfx.warn(); else if (mark === 60) sfx.soon(); else sfx.imminent();
           } else if (mark === 60){ sfx.warn(); }
           else if (mark === 30){ sfx.soon(); }
@@ -2825,9 +2939,11 @@ function renderGank(s){
   if (sp && sp.id !== spikeBase && sp.id !== spikeShown){
     spikeShown = sp.id;
     sfx.imminent();
-    const line = sayLine('junglerUlt', {champ: sp.champion});
-    showParty('warn', '⚠️', t('JUNGLER HAS ULT'),
-              t('{0} hit 6 — expect ganks', sp.champion) + ' — ' + line, 3600, sp.champion);
+    if (announceOn('junglerUlt')){
+      const line = sayLine('junglerUlt', {champ: sp.champion});
+      showParty('warn', '⚠️', t('JUNGLER HAS ULT'),
+                t('{0} hit 6 — expect ganks', sp.champion) + ' — ' + line, 3600, sp.champion);
+    }
   }
 }
 
@@ -3077,6 +3193,15 @@ const SAY = {
     ['Farm first, fight later! Go clear that wave!', 'الفارم الأول والفايت بعدين! روح نضّف الويڤ دي!'],
     ["You're behind in farm! Focus up and catch the wave!", 'إنت متأخر في الفارم، ركّز شوية.']
   ],
+  farmBetter: [
+    ["Your farm is better than your last five games — keep it up!", 'أداءك في الفارم أحسن من آخر خمس جيمات.']
+  ],
+  farmLead: [
+    ["You're ahead in farm — hold that lead!", 'إنت متقدم في الفارم، حافظ على الفرق ده.']
+  ],
+  deathBeforeDragon: [
+    ["That's your third death before Dragon — play safer.", 'دي تالت مرة تموت قبل الدراجون، خليك حذر.']
+  ],
   dragonJg: [
     ['Enemy jungler is on dragon! Go steal it or take his camps!', 'الجنغل بتاعهم على الدراجون! روح اسرقه أو خد الجل بتاعه!'],
     ['He is doing dragon! Ping your team and get there!', 'هو بيعمل دراجون! نبّه فريقك وروحله بسرعة!'],
@@ -3124,10 +3249,9 @@ const SAY = {
     ['You are blind down there! Drop a ward before the objective!', 'إنت أعمى هناك! حط وورد قبل الأوبجكتيف!'],
     ['No new vision on the map — go ward before it spawns!', 'مفيش وورد جديد على الماب — روح حط وورد قبل ما يطلع!']
   ],
-  goldShop: [
-    ["You've got enough gold — see if you can back and buy!", 'معاك جولد كفاية، شوف لو تقدر ترجع تشتري.'],
-    ['Big gold in your pocket! Go spend it!', 'معاك فلوس كتير في جيبك! روح اصرفها!'],
-    ['You can afford a big item — go back and shop!', 'تقدر تشتري آيتم كبير — ارجع واشتري!']
+  goldBuy: [
+    ['You have {n} gold — look for a chance to back and buy.', 'معاك {n} جولد، شوف فرصة ترجع تشتري.'],
+    ['{n} gold in your pocket — find a moment to reset and spend it.', 'معاك {n} جولد، دوّر على فرصة ترجع تشتري.']
   ],
   threatTop: [
     ['Careful — {champ} is their strongest player!', 'خلي بالك من {champ}، هو أقوى واحد عندهم!'],
@@ -3223,7 +3347,6 @@ const VOICE_ALT = {
   baron60: 'ddd',
   baron30: 'ddd',
   wardSoon: 'ddd',
-  goldShop: 'ddd',
   threatTop: 'ccd',
   ultReady: 'ccc',
   baronOurs: 'bbbbc',
@@ -3282,7 +3405,7 @@ function sayPick(pool, vars){
 }
 function sayLine(pool, vars){
   const p = sayPick(pool, vars);
-  speak(p.text, p.text, p.clips);
+  speak(p.text, p.text, p.clips, poolPrio(pool), pool);
   return p.text;
 }
 let partyTimer = 0;
@@ -3526,6 +3649,15 @@ function renderEnded(s){
   showFinish(s);
 }
 
+const GOLD_SAY = [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000,
+                  6000, 7000, 8000, 9000, 10000, 12000];
+/* largest recorded gold amount not above what he is holding */
+function goldSay(g){
+  const n = Number(g) || 0;
+  let pick = GOLD_SAY[0];
+  for (const v of GOLD_SAY) if (v <= n) pick = v;
+  return pick;
+}
 function funEvents(s){
   const me = s.me || {};
   const gt = (s.game && s.game.time) || 0;
@@ -3540,6 +3672,9 @@ function funEvents(s){
   const laneId = s.lane_incoming ? s.lane_incoming.id : null;
   const nearId = s.lane_near ? s.lane_near.id : null;
   const farmId = s.farm_behind ? s.farm_behind.id : null;
+  const leadId = s.farm_lead ? s.farm_lead.id : null;
+  const betterId = s.farm_better ? s.farm_better.id : null;
+  const ddId = s.death_dragon ? s.death_dragon.id : null;
   const dragonJgId = s.dragon_jg ? s.dragon_jg.id : null;
   const threatId = s.threat_top ? s.threat_top.id : null;
   const wardId = s.ward_remind ? s.ward_remind.id : null;
@@ -3556,10 +3691,11 @@ function funEvents(s){
     seen = {t: gt, kills: me.kills, deaths: me.deaths, killId: killId, deathId: deathId,
             fbId: fbId, turretId: turretId, allyId: allyId, enemyId: enemyId, drakeId: drakeId,
             itemId: itemId, laneId: laneId, nearId: nearId, farmId: farmId, dragonJgId: dragonJgId,
+            leadId: leadId, betterId: betterId, ddId: ddId,
             threatId: threatId, wardId: wardId, shopId: shopId,
             baronUs: baronUs, baronThem: baronThem, allDead: allDead};
     wasDead = !!me.dead;
-    if (!s.result && gt > 0 && gt <= 90 && (firstEver || gt < 60)){
+    if (!s.result && gt > 0 && gt <= 90 && (firstEver || gt < 60) && announceOn('gameStart')){
       const line = sayLine('gameStart');
       showParty('good', '🎮', t('GOOD LUCK!'), line, 2800);
       sfx.jingle();
@@ -3575,90 +3711,141 @@ function funEvents(s){
 
   if (itemId != null && itemId !== seen.itemId){
     seen.itemId = itemId;
-    const it = s.last_enemy_item;
-    const champ = String(it.champion || '');
-    const iname = String(it.name || t('item'));
-    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>' +
-      (it.item ? '<img class="pitem" alt="" src="/item/' + encodeURIComponent(it.item) +
-        '.png" onerror="this.style.display=\'none\'">' : '');
-    const line = sayLine('itemDone', {champ, item: iname, itemId: it.item});
-    showParty('warn', face, t('{0} FINISHED', isAr() ? champ : champ.toUpperCase()),
-              iname + ' — ' + line, 3000);
-    sfx.item();
+    if (announceOn('itemDone')){
+      const it = s.last_enemy_item;
+      const champ = String(it.champion || '');
+      const iname = String(it.name || t('item'));
+      const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>' +
+        (it.item ? '<img class="pitem" alt="" src="/item/' + encodeURIComponent(it.item) +
+          '.png" onerror="this.style.display=\'none\'">' : '');
+      const line = sayLine('itemDone', {champ, item: iname, itemId: it.item});
+      showParty('warn', face, t('{0} FINISHED', isAr() ? champ : champ.toUpperCase()),
+                iname + ' — ' + line, 3000);
+      sfx.item();
+    }
   }
 
   if (farmId != null && farmId !== seen.farmId){
     seen.farmId = farmId;
-    const f = s.farm_behind;
-    const bits = [];
-    if (f.mode === 'cs' || f.mode === 'both'){
-      bits.push(f.opponent ? t('Down {0} CS on {1}', f.deficit, f.opponent) : t('Down {0} CS', f.deficit));
+    if (announceOn('farmBehind')){
+      const f = s.farm_behind;
+      const bits = [];
+      if (f.mode === 'cs' || f.mode === 'both'){
+        bits.push(f.opponent ? t('Down {0} CS on {1}', f.deficit, f.opponent) : t('Down {0} CS', f.deficit));
+      }
+      if (f.mode === 'pace' || f.mode === 'both') bits.push(t('CS/min {0}', Number(f.csm || 0).toFixed(1)));
+      const line = sayLine('farmBehind');
+      showParty('warn', '😬', t('FARM BEHIND!'),
+                (bits.length ? bits.join(' · ') + ' — ' : '') + line, 3200);
+      sfx.gank();
     }
-    if (f.mode === 'pace' || f.mode === 'both') bits.push(t('CS/min {0}', Number(f.csm || 0).toFixed(1)));
-    const line = sayLine('farmBehind');
-    showParty('warn', '😬', t('FARM BEHIND!'),
-              (bits.length ? bits.join(' · ') + ' — ' : '') + line, 3200);
-    sfx.gank();
+  }
+
+  if (leadId != null && leadId !== seen.leadId){
+    seen.leadId = leadId;
+    if (announceOn('farmLead')){
+      const fl = s.farm_lead;
+      const line = sayLine('farmLead');
+      showParty('good', '🌾', t('FARM LEAD!'),
+                (fl.opponent ? t('+{0} CS on {1}', fl.lead, fl.opponent) : t('+{0} CS', fl.lead)) +
+                ' — ' + line, 3000);
+      sfx.coin();
+    }
+  }
+
+  if (betterId != null && betterId !== seen.betterId){
+    seen.betterId = betterId;
+    if (announceOn('farmBetter')){
+      const fb = s.farm_better;
+      const line = sayLine('farmBetter');
+      showParty('good', '📈', t('FARM IS UP!'),
+                t('{0} CS/min — your last {1} games averaged {2}',
+                  Number(fb.csm || 0).toFixed(1), fb.n, Number(fb.avg || 0).toFixed(1)) +
+                ' — ' + line, 3200);
+      sfx.coin();
+    }
+  }
+
+  if (ddId != null && ddId !== seen.ddId){
+    seen.ddId = ddId;
+    if (announceOn('deathBeforeDragon')){
+      const dd = s.death_dragon;
+      const line = sayLine('deathBeforeDragon');
+      showParty('warn', '🐉', t('DEAD BEFORE DRAGON'),
+                t('That is {0} deaths around Dragon this game', dd.count) + ' — ' + line, 3400);
+      sfx.gank();
+    }
   }
 
   if (dragonJgId != null && dragonJgId !== seen.dragonJgId){
     seen.dragonJgId = dragonJgId;
-    const dj = s.dragon_jg;
-    const champ = String(dj.champion || '');
-    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
-    const line = sayLine('dragonJg');
-    const when = dj.up ? t('DRAGON UP') : t('DRAGON IN {0}s', Math.max(0, Math.round(Number(dj.next_in) || 0)));
-    showParty('warn', face, t('{0} ON DRAGON!', isAr() ? champ : champ.toUpperCase()),
-              when + ' — ' + line, 3400);
-    sfx.gank();
+    if (announceOn('dragonJg')){
+      const dj = s.dragon_jg;
+      const champ = String(dj.champion || '');
+      const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+      const line = sayLine('dragonJg');
+      const when = dj.up ? t('DRAGON UP') : t('DRAGON IN {0}s', Math.max(0, Math.round(Number(dj.next_in) || 0)));
+      showParty('warn', face, t('{0} ON DRAGON!', isAr() ? champ : champ.toUpperCase()),
+                when + ' — ' + line, 3400);
+      sfx.gank();
+    }
   }
 
   if (threatId != null && threatId !== seen.threatId){
     seen.threatId = threatId;
-    const tt = s.threat_top;
-    const champ = String(tt.champion || '');
-    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
-    const line = sayLine('threatTop', {champ});
-    const where = tt.position ? ' · ' + laneTag(tt.position) : '';
-    showParty('warn', face, t('{0} IS THEIR STRONGEST', isAr() ? champ : champ.toUpperCase()), line + where, 3400);
-    sfx.gank();
+    if (announceOn('threatTop')){
+      const tt = s.threat_top;
+      const champ = String(tt.champion || '');
+      const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+      const line = sayLine('threatTop', {champ});
+      const where = tt.position ? ' · ' + laneTag(tt.position) : '';
+      showParty('warn', face, t('{0} IS THEIR STRONGEST', isAr() ? champ : champ.toUpperCase()), line + where, 3400);
+      sfx.gank();
+    }
   }
 
   if (wardId != null && wardId !== seen.wardId){
     seen.wardId = wardId;
-    const wr = s.ward_remind;
-    const objName = t(wr.objective === 'baron' ? 'Baron' : 'Dragon');
-    const line = sayLine('wardSoon');
-    showParty('warn', '🔦', t('WARD BEFORE IT SPAWNS'),
-      t('{0} in {1}s — place a ward', objName, Math.max(0, Math.round(wr.next_in))) + ' — ' + line, 3400);
-    sfx.warn();
+    if (announceOn('wardSoon')){
+      const wr = s.ward_remind;
+      const objName = t(wr.objective === 'baron' ? 'Baron' : 'Dragon');
+      const line = sayLine('wardSoon');
+      showParty('warn', '🔦', t('WARD BEFORE IT SPAWNS'),
+        t('{0} in {1}s — place a ward', objName, Math.max(0, Math.round(wr.next_in))) + ' — ' + line, 3400);
+      sfx.warn();
+    }
   }
 
   if (shopId != null && shopId !== seen.shopId){
     seen.shopId = shopId;
-    const sr = s.shop_ready;
-    const line = sayLine('goldShop');
-    showParty('good', '💰', t('GOLD READY'),
-      t('You are holding {0} gold — back and buy', Math.round(sr.gold)) + ' — ' + line, 3200);
-    sfx.coin();
+    if (announceOn('goldBuy')){
+      const sr = s.shop_ready;
+      const line = sayLine('goldBuy', {n: goldSay(sr.gold)});
+      showParty('good', '💰', t('GOLD READY'), line, 3200);
+      sfx.coin();
+    }
   }
 
   if (nearId != null && nearId !== seen.nearId){
     seen.nearId = nearId;
-    const champ = String(s.lane_near.champion || '');
-    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
-    const line = sayLine('laneNear', {champ});
-    showParty('warn', face, t('{0} IS CLOSE!', isAr() ? champ : champ.toUpperCase()), line, 3400);
-    sfx.gank();
+    if (announceOn('laneNear')){
+      const champ = String(s.lane_near.champion || '');
+      const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+      const line = sayLine('laneNear', {champ});
+      showParty('warn', face, t('{0} IS CLOSE!', isAr() ? champ : champ.toUpperCase()), line, 3400);
+      sfx.gank();
+    }
   }
 
   if (laneId != null && laneId !== seen.laneId){
     seen.laneId = laneId;
-    const champ = String(s.lane_incoming.champion || '');
-    const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
-    const line = sayLine('laneIncoming', {champ});
-    showParty('warn', face, t('{0} IS COMING!', isAr() ? champ : champ.toUpperCase()), line, 3400);
-    sfx.gank();
+    if (announceOn('laneIncoming')){
+      const champ = String(s.lane_incoming.champion || '');
+      const face = '<span class="pav">' + initials(champ) + iconHTML(champ) + '</span>';
+      const line = sayLine('laneIncoming', {champ});
+      showParty('warn', face, t('{0} IS COMING!', isAr() ? champ : champ.toUpperCase()), line, 3400);
+      sfx.gank();
+    }
   }
 
   if (enemyId != null && enemyId !== seen.enemyId){
@@ -3674,11 +3861,13 @@ function funEvents(s){
       const sd = !!(row && row.fed && n === 1);
       const pool = sd ? 'shutdown'
         : n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
-      const pick = sayPick(pool);
-      minePop = {id: enemyId, text: pick.text, clips: pick.clips, shutdown: sd};
-      showParty('kill', '', sd ? t('SHUTDOWN!') : n >= 2 ? t(MULTI[n]) : t('ELIMINATED'),
-                t('{0} is down. ', champ) + pick.text, sd || n >= 2 ? 2900 : 2400, champ);
-    } else if (!mineKill){
+      if (announceOn(pool)){
+        const pick = sayPick(pool);
+        minePop = {id: enemyId, text: pick.text, clips: pick.clips, shutdown: sd};
+        showParty('kill', '', sd ? t('SHUTDOWN!') : n >= 2 ? t(MULTI[n]) : t('ELIMINATED'),
+                  t('{0} is down. ', champ) + pick.text, sd || n >= 2 ? 2900 : 2400, champ);
+      }
+    } else if (!mineKill && announceOn('enemyDown')){
       const base = (killer ? t('Killed by {0}', killer) : t('They went down')) + back;
       const line = sayLine('enemyDown');
       showParty('kill', '', t('ELIMINATED'), base + ' — ' + line, 2600, champ);
@@ -3690,8 +3879,8 @@ function funEvents(s){
     const n = Math.max(1, Math.min(5, s.last_kill.streak || 1));
     const victim = String(s.last_kill.victim || '').split('#')[0] || 'them';
     const face = n >= 4 ? '🤩' : n >= 2 ? '😄' : '😃';
-    if (!fbNow){
-      const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
+    const pool = n >= 5 ? 'penta' : n === 4 ? 'quadra' : n === 3 ? 'triple' : n === 2 ? 'double' : 'kill';
+    if (!fbNow && announceOn(pool)){
       const pop = (minePop && minePop.id === killId) ? minePop : null;
       const pick = pop || sayPick(pool);
       // enemy block above already announced this same (or a newer) kill, with his portrait
@@ -3704,25 +3893,29 @@ function funEvents(s){
       if (pop && pop.shutdown) sfx.coin();
       if (n >= 5) sfx.airhorn();
       bump($('kUs'));
-      speak(pick.text, pick.text, pick.clips);
+      speak(pick.text, pick.text, pick.clips, poolPrio(pool), pool);
     }
   }
 
   if (fbNow){
     seen.fbId = fbId;
-    const line = sayLine('firstBlood');
-    showParty('kill', '🩸', t('FIRST BLOOD!'), line, 2600);
+    if (announceOn('firstBlood')){
+      const line = sayLine('firstBlood');
+      showParty('kill', '🩸', t('FIRST BLOOD!'), line, 2600);
+    }
   }
 
   if (deathId != null && deathId !== seen.deathId){
     seen.deathId = deathId;
-    const killer = String(s.last_death.killer || '').split('#')[0] || 'them';
-    const back = me.respawn ? t(' — back in {0}s', Math.ceil(me.respawn)) : '';
-    const line = sayLine('death');
-    showParty('death', '😢', t('OUCH'), t('Taken down by {0}', killer) + back + ' — ' + line, 2800);
-    sfx.death();
-    sfx.womp();
-  } else if (me.dead && !wasDead){
+    if (announceOn('death')){
+      const killer = String(s.last_death.killer || '').split('#')[0] || 'them';
+      const back = me.respawn ? t(' — back in {0}s', Math.ceil(me.respawn)) : '';
+      const line = sayLine('death');
+      showParty('death', '😢', t('OUCH'), t('Taken down by {0}', killer) + back + ' — ' + line, 2800);
+      sfx.death();
+      sfx.womp();
+    }
+  } else if (me.dead && !wasDead && announceOn('death')){
     const line = sayLine('death');
     showParty('death', '😢', t('YOU DIED'),
               t('Respawn in {0}s — watch the map.', Math.ceil(me.respawn || 0)) + ' — ' + line, 2800);
@@ -3732,9 +3925,11 @@ function funEvents(s){
   wasDead = !!me.dead;
 
   if (!s.result && allDead && !seen.allDead){
-    const line = sayLine('ace');
-    showParty('kill', '🏆', t('ACE!'), line, 3400);
-    if (streakNow < 5) sfx.airhorn();
+    if (announceOn('ace')){
+      const line = sayLine('ace');
+      showParty('kill', '🏆', t('ACE!'), line, 3400);
+      if (streakNow < 5) sfx.airhorn();
+    }
   }
   seen.allDead = allDead;
 
@@ -3744,36 +3939,44 @@ function funEvents(s){
     seen.baronUs = baronUs;
     seen.baronThem = baronThem;
     if (gotUs && !gotThem){
-      const line = sayLine('baronOurs');
-      showParty('kill', '👑', t('BARON!'),
-                t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
-      sfx.fanfare();
+      if (announceOn('baronOurs')){
+        const line = sayLine('baronOurs');
+        showParty('kill', '👑', t('BARON!'),
+                  t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
+        sfx.fanfare();
+      }
     } else if (gotThem && !gotUs){
-      const line = sayLine('baronThem');
-      showParty('death', '👑', t('BARON LOST'),
-                t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
-      sfx.trombone();
+      if (announceOn('baronThem')){
+        const line = sayLine('baronThem');
+        showParty('death', '👑', t('BARON LOST'),
+                  t('Baron {0}–{1}', baronUs, baronThem) + ' — ' + line, 3600);
+        sfx.trombone();
+      }
     }
   }
 
   if (allyId != null && allyId !== seen.allyId){
     seen.allyId = allyId;
-    const a = s.last_ally_death;
-    const killer = String(a.killer || '').split('#')[0].replace(/ Bot$/, '');
-    const back = a.respawn ? t(' · back in {0}s', a.respawn) : '';
-    const line = sayLine('allyDown');
-    showParty('ally', '💀', t('{0} DIED', String(a.champion || t('ALLY')).toUpperCase()),
-              (killer ? t('Killed by {0}', killer) : t('They went down')) + back + ' — ' + line, 2400,
-              a.champion || '');
+    if (announceOn('allyDown')){
+      const a = s.last_ally_death;
+      const killer = String(a.killer || '').split('#')[0].replace(/ Bot$/, '');
+      const back = a.respawn ? t(' · back in {0}s', a.respawn) : '';
+      const line = sayLine('allyDown');
+      showParty('ally', '💀', t('{0} DIED', String(a.champion || t('ALLY')).toUpperCase()),
+                (killer ? t('Killed by {0}', killer) : t('They went down')) + back + ' — ' + line, 2400,
+                a.champion || '');
+    }
   }
 
   if (turretId != null && turretId !== seen.turretId){
     seen.turretId = turretId;
     if (s.last_turret.ours){
-      const line = sayLine('turretDown');
-      showParty('kill', '', t('TURRET DOWN'), line, 3200, '', turretArt(s.side, false));
-      sfx.kill(2);
-    } else {
+      if (announceOn('turretDown')){
+        const line = sayLine('turretDown');
+        showParty('kill', '', t('TURRET DOWN'), line, 3200, '', turretArt(s.side, false));
+        sfx.kill(2);
+      }
+    } else if (announceOn('turretLost')){
       const line = sayLine('turretLost');
       showParty('death', '', t('TURRET LOST'), line, 3600, '', turretArt(s.side, true));
       sfx.death();
@@ -3786,11 +3989,14 @@ function funEvents(s){
     const dg = (s.objectives && s.objectives.dragon) || {};
     const score = t('{0} · {1}–{2}', drakeName(d.type), dg.us || 0, dg.them || 0);
     if (d.mine){
-      const line = sayLine(d.soul ? 'dragonSoul' : 'dragonOurs');
-      showParty('kill', '🐉', t(d.soul ? 'DRAGON SOUL!' : 'WE TOOK THE DRAKE!'),
-                score + ' — ' + line, 3600, '', drakeArt(d.type));
-      sfx.kill(d.soul ? 4 : 2);
-    } else {
+      const pool = d.soul ? 'dragonSoul' : 'dragonOurs';
+      if (announceOn(pool)){
+        const line = sayLine(pool);
+        showParty('kill', '🐉', t(d.soul ? 'DRAGON SOUL!' : 'WE TOOK THE DRAKE!'),
+                  score + ' — ' + line, 3600, '', drakeArt(d.type));
+        sfx.kill(d.soul ? 4 : 2);
+      }
+    } else if (announceOn('dragonThem')){
       const line = sayLine('dragonThem');
       showParty('death', '🐉', t(d.soul ? 'DRAGON LOST — SOUL' : 'ENEMY TOOK THE DRAKE'),
                 score + ' — ' + line, 3600, '', drakeArt(d.type));
@@ -4556,6 +4762,19 @@ function applyFx(){ document.body.classList.toggle('fx', fxOn); }
 function applyWidgets(){
   WIDGETS.forEach(([id]) => { const el = $(id); if (el) el.classList.toggle('hide', hiddenWidgets.indexOf(id) >= 0); });
 }
+function paintSound(){
+  const vv = $('voiceVol'), fv = $('fxVol');
+  if (!vv || !fv) return;
+  vv.value = String(voiceVol);
+  fv.value = String(fxVol);
+  $('voiceVolVal').textContent = voiceVol + '%';
+  $('fxVolVal').textContent = fxVol + '%';
+  $('catOpts').innerHTML = CATS.map(([id, key]) =>
+    '<button class="wgBtn' + (voiceCats[id] !== false ? ' on' : '') +
+    (criticalOnly ? ' dim' : '') + '" type="button" data-cat="' + id + '">' +
+    esc(t(key)) + '</button>').join('');
+  $('critBtn').classList.toggle('on', criticalOnly);
+}
 function paintLook(){
   $('themeOpts').innerHTML = THEMES.map(th =>
     '<button class="themeBtn' + (th.id === theme ? ' on' : '') + '" type="button" data-theme="' + th.id + '">' +
@@ -4568,6 +4787,7 @@ function paintLook(){
   $('fsBtn').classList.toggle('on', !!(document.fullscreenElement || zenOn));
   $('pcBtn').classList.toggle('hide', !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
   $('fsExit').title = t('Exit fullscreen');
+  paintSound();
 }
 function toggleFs(){
   if (zenOn || document.fullscreenElement){
@@ -4625,6 +4845,34 @@ $('widgetOpts').addEventListener('click', e => {
   paintLook();
   sfx.click();
   if (lastState) render(lastState);
+});
+$('voiceVol').addEventListener('input', e => {
+  voiceVol = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+  $('voiceVolVal').textContent = voiceVol + '%';
+  try { localStorage.setItem('riftVoiceVol', String(voiceVol)); } catch (err) {}
+  applyVol();
+});
+$('fxVol').addEventListener('input', e => {
+  fxVol = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+  $('fxVolVal').textContent = fxVol + '%';
+  try { localStorage.setItem('riftFxVol', String(fxVol)); } catch (err) {}
+});
+$('fxVol').addEventListener('change', () => { sfx.click(); });
+$('catOpts').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  const id = b.dataset.cat;
+  if (voiceCats[id] === false) delete voiceCats[id]; else voiceCats[id] = false;
+  try { localStorage.setItem('riftVoiceCats', JSON.stringify(voiceCats)); } catch (err) {}
+  paintSound();
+  sfx.click();
+});
+$('critBtn').addEventListener('click', () => {
+  criticalOnly = !criticalOnly;
+  try { localStorage.setItem('riftVoiceCrit', criticalOnly ? '1' : '0'); } catch (err) {}
+  if (criticalOnly) stopVoice();
+  paintSound();
+  sfx.click();
 });
 $('fxBtn').addEventListener('click', () => {
   fxOn = !fxOn;
