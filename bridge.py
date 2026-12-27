@@ -27,6 +27,14 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
 
+# public CA bundle shipped with the app: Windows' own root store can lag behind
+# new roots (Let's Encrypt rotated its chain in Dec 2026), which broke GitHub
+try:
+    import certifi
+    _TLS = ssl.create_default_context(cafile=certifi.where())
+except Exception:  # pragma: no cover - fall back to the system store
+    _TLS = None
+
 # bundled explicitly so the one-file exe always carries it
 try:
     from PIL import ImageGrab
@@ -77,7 +85,7 @@ def _update_fetch():
         "Accept": "application/vnd.github+json",
     })
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with urllib.request.urlopen(req, timeout=8, context=_TLS) as r:
             rel = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         if e.code == 404:  # repo exists but no release published yet
@@ -136,7 +144,7 @@ def _update_run():
     target = os.path.join(tempfile.gettempdir(), "RiftLive-Setup-%s.exe" % (ver or "new"))
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "RiftLive/" + APP_VERSION})
-        with urllib.request.urlopen(req, timeout=180) as r, open(target, "wb") as f:
+        with urllib.request.urlopen(req, timeout=180, context=_TLS) as r, open(target, "wb") as f:
             while True:
                 chunk = r.read(1 << 16)
                 if not chunk:
@@ -439,10 +447,10 @@ def load_ddragon():
     except Exception:
         pass
     try:
-        with urllib.request.urlopen(DDRAGON + "/api/versions.json", timeout=10) as r:
+        with urllib.request.urlopen(DDRAGON + "/api/versions.json", timeout=10, context=_TLS) as r:
             version = json.load(r)[0]
         url = "%s/cdn/%s/data/en_US/champion.json" % (DDRAGON, version)
-        with urllib.request.urlopen(url, timeout=20) as r:
+        with urllib.request.urlopen(url, timeout=20, context=_TLS) as r:
             data = json.load(r)["data"]
         table = {"__version__": version, "__by_key__": {}}
         for entry in data.values():
@@ -498,7 +506,7 @@ def ensure_icon(champ):
     try:
         os.makedirs(ICON_DIR, exist_ok=True)
         url = "%s/cdn/%s/img/champion/%s.png" % (DDRAGON, version, key)
-        with urllib.request.urlopen(url, timeout=15) as r:
+        with urllib.request.urlopen(url, timeout=15, context=_TLS) as r:
             data = r.read()
         if data:
             with open(path, "wb") as f:
@@ -540,7 +548,7 @@ def ensure_splash(champ):
         req = urllib.request.Request(SPLASH_BASE % key, headers={
             "User-Agent": "RiftLive/" + APP_VERSION,
         })
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20, context=_TLS) as r:
             data = r.read(4 * 1024 * 1024)
         if data[:2] == b"\xff\xd8":
             tmp = path + ".%d.part" % threading.get_ident()
@@ -593,7 +601,7 @@ def ensure_item_icon(item_id):
     try:
         os.makedirs(ITEM_DIR, exist_ok=True)
         url = "%s/cdn/%s/img/item/%d.png" % (DDRAGON, version, iid)
-        with urllib.request.urlopen(url, timeout=15) as r:
+        with urllib.request.urlopen(url, timeout=15, context=_TLS) as r:
             data = r.read()
         if data:
             with open(path, "wb") as f:
@@ -627,10 +635,10 @@ def load_item_data():
             load_ddragon()
         version = _dd.get("__version__") if isinstance(_dd.get("__version__"), str) else ""
         if not version:
-            with urllib.request.urlopen(DDRAGON + "/api/versions.json", timeout=10) as r:
+            with urllib.request.urlopen(DDRAGON + "/api/versions.json", timeout=10, context=_TLS) as r:
                 version = json.load(r)[0]
         url = "%s/cdn/%s/data/en_US/item.json" % (DDRAGON, version)
-        with urllib.request.urlopen(url, timeout=20) as r:
+        with urllib.request.urlopen(url, timeout=20, context=_TLS) as r:
             data = json.load(r)["data"]
         items = {}
         for iid, entry in data.items():
@@ -721,7 +729,7 @@ def ensure_ult_cd(champ):
     try:
         os.makedirs(ULT_DIR, exist_ok=True)
         url = "%s/cdn/%s/data/en_US/champion/%s.json" % (DDRAGON, version, key)
-        with urllib.request.urlopen(url, timeout=15) as r:
+        with urllib.request.urlopen(url, timeout=15, context=_TLS) as r:
             data = json.load(r)
         champs = data.get("data") or {}
         entry = champs.get(key) or next(iter(champs.values()), None) or {}
